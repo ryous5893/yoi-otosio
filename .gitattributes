@@ -1,0 +1,3 @@
+*.bat -text
+samples/** -text
+expected/** -text

@@ -1,0 +1,574 @@
+{
+  "orders": [
+    {
+      "order_id": "W001",
+      "customer": "桐生産業",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P11",
+          "qty": 100
+        },
+        {
+          "line_no": 2,
+          "product_code": "P10",
+          "qty": 500
+        }
+      ]
+    },
+    {
+      "order_id": "W002",
+      "customer": "みどり出版",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P07",
+          "qty": 500
+        },
+        {
+          "line_no": 2,
+          "product_code": "P02",
+          "qty": 200
+        },
+        {
+          "line_no": 3,
+          "product_code": "P11",
+          "qty": 100
+        },
+        {
+          "line_no": 4,
+          "product_code": "P09",
+          "qty": 200
+        }
+      ]
+    },
+    {
+      "order_id": "W003",
+      "customer": "北関東建材",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P05",
+          "qty": 500
+        },
+        {
+          "line_no": 2,
+          "product_code": "P05",
+          "qty": 500
+        },
+        {
+          "line_no": 3,
+          "product_code": "P02",
+          "qty": 200
+        }
+      ]
+    },
+    {
+      "order_id": "W004",
+      "customer": "浅間工業",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P02",
+          "qty": 200
+        },
+        {
+          "line_no": 2,
+          "product_code": "P01",
+          "qty": 500
+        },
+        {
+          "line_no": 3,
+          "product_code": "P01",
+          "qty": 100
+        }
+      ]
+    },
+    {
+      "order_id": "W005",
+      "customer": "利根食品",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P05",
+          "qty": 500
+        },
+        {
+          "line_no": 2,
+          "product_code": "P08",
+          "qty": 500
+        },
+        {
+          "line_no": 3,
+          "product_code": "P05",
+          "qty": 200
+        },
+        {
+          "line_no": 4,
+          "product_code": "P06",
+          "qty": 500
+        }
+      ]
+    },
+    {
+      "order_id": "W006",
+      "customer": "利根食品",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P11",
+          "qty": 500
+        },
+        {
+          "line_no": 2,
+          "product_code": "P11",
+          "qty": 500
+        },
+        {
+          "line_no": 3,
+          "product_code": "P03",
+          "qty": 100
+        }
+      ]
+    },
+    {
+      "order_id": "W007",
+      "customer": "上州電機",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P12",
+          "qty": 200
+        },
+        {
+          "line_no": 2,
+          "product_code": "P05",
+          "qty": 500
+        }
+      ]
+    },
+    {
+      "order_id": "W008",
+      "customer": "上州電機",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P09",
+          "qty": 200
+        }
+      ]
+    },
+    {
+      "order_id": "W009",
+      "customer": "北関東建材",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P10",
+          "qty": 200
+        },
+        {
+          "line_no": 2,
+          "product_code": "P09",
+          "qty": 100
+        },
+        {
+          "line_no": 3,
+          "product_code": "P09",
+          "qty": 100
+        }
+      ]
+    },
+    {
+      "order_id": "W010",
+      "customer": "高崎物流",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P02",
+          "qty": 100
+        }
+      ]
+    },
+    {
+      "order_id": "W011",
+      "customer": "上州電機",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P01",
+          "qty": 500
+        },
+        {
+          "line_no": 2,
+          "product_code": "P05",
+          "qty": 200
+        }
+      ]
+    },
+    {
+      "order_id": "W012",
+      "customer": "伊勢崎物産",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P10",
+          "qty": 200
+        },
+        {
+          "line_no": 2,
+          "product_code": "P11",
+          "qty": 100
+        },
+        {
+          "line_no": 3,
+          "product_code": "P03",
+          "qty": 200
+        },
+        {
+          "line_no": 4,
+          "product_code": "P12",
+          "qty": 200
+        }
+      ]
+    },
+    {
+      "order_id": "W013",
+      "customer": "浅間工業",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P05",
+          "qty": 500
+        }
+      ]
+    },
+    {
+      "order_id": "W014",
+      "customer": "赤城商事",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P07",
+          "qty": 500
+        },
+        {
+          "line_no": 2,
+          "product_code": "P03",
+          "qty": 500
+        },
+        {
+          "line_no": 3,
+          "product_code": "P11",
+          "qty": 500
+        }
+      ]
+    },
+    {
+      "order_id": "W015",
+      "customer": "利根食品",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P04",
+          "qty": 500
+        },
+        {
+          "line_no": 2,
+          "product_code": "P09",
+          "qty": 200
+        },
+        {
+          "line_no": 3,
+          "product_code": "P09",
+          "qty": 200
+        }
+      ]
+    },
+    {
+      "order_id": "W016",
+      "customer": "利根食品",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P09",
+          "qty": 500
+        },
+        {
+          "line_no": 2,
+          "product_code": "P01",
+          "qty": 100
+        },
+        {
+          "line_no": 3,
+          "product_code": "P07",
+          "qty": 200
+        }
+      ]
+    },
+    {
+      "order_id": "W017",
+      "customer": "伊勢崎物産",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P03",
+          "qty": 100
+        },
+        {
+          "line_no": 2,
+          "product_code": "P01",
+          "qty": 500
+        }
+      ]
+    },
+    {
+      "order_id": "W018",
+      "customer": "利根食品",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P11",
+          "qty": 500
+        },
+        {
+          "line_no": 2,
+          "product_code": "P07",
+          "qty": 100
+        },
+        {
+          "line_no": 3,
+          "product_code": "P02",
+          "qty": 200
+        },
+        {
+          "line_no": 4,
+          "product_code": "P03",
+          "qty": 100
+        }
+      ]
+    },
+    {
+      "order_id": "W019",
+      "customer": "利根食品",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P04",
+          "qty": 500
+        },
+        {
+          "line_no": 2,
+          "product_code": "P09",
+          "qty": 100
+        },
+        {
+          "line_no": 3,
+          "product_code": "P05",
+          "qty": 500
+        },
+        {
+          "line_no": 4,
+          "product_code": "P08",
+          "qty": 200
+        }
+      ]
+    },
+    {
+      "order_id": "W020",
+      "customer": "白根製作所",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P08",
+          "qty": 200
+        }
+      ]
+    },
+    {
+      "order_id": "W021",
+      "customer": "上州電機",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P10",
+          "qty": 500
+        }
+      ]
+    },
+    {
+      "order_id": "W022",
+      "customer": "榛名企画",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P04",
+          "qty": 200
+        },
+        {
+          "line_no": 2,
+          "product_code": "P08",
+          "qty": 200
+        },
+        {
+          "line_no": 3,
+          "product_code": "P06",
+          "qty": 500
+        },
+        {
+          "line_no": 4,
+          "product_code": "P10",
+          "qty": 200
+        }
+      ]
+    },
+    {
+      "order_id": "W023",
+      "customer": "高崎物流",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P10",
+          "qty": 200
+        },
+        {
+          "line_no": 2,
+          "product_code": "P04",
+          "qty": 200
+        },
+        {
+          "line_no": 3,
+          "product_code": "P05",
+          "qty": 100
+        },
+        {
+          "line_no": 4,
+          "product_code": "P01",
+          "qty": 100
+        }
+      ]
+    },
+    {
+      "order_id": "W024",
+      "customer": "北関東建材",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P01",
+          "qty": 200
+        }
+      ]
+    },
+    {
+      "order_id": "W025",
+      "customer": "赤城商事",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P10",
+          "qty": 500
+        },
+        {
+          "line_no": 2,
+          "product_code": "P07",
+          "qty": 100
+        },
+        {
+          "line_no": 3,
+          "product_code": "P12",
+          "qty": 500
+        },
+        {
+          "line_no": 4,
+          "product_code": "P06",
+          "qty": 500
+        }
+      ]
+    },
+    {
+      "order_id": "W026",
+      "customer": "桐生産業",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P04",
+          "qty": 100
+        }
+      ]
+    },
+    {
+      "order_id": "W027",
+      "customer": "赤城商事",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P05",
+          "qty": 200
+        }
+      ]
+    },
+    {
+      "order_id": "W028",
+      "customer": "上州電機",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P05",
+          "qty": 500
+        },
+        {
+          "line_no": 2,
+          "product_code": "P09",
+          "qty": 200
+        },
+        {
+          "line_no": 3,
+          "product_code": "P11",
+          "qty": 100
+        },
+        {
+          "line_no": 4,
+          "product_code": "P09",
+          "qty": 200
+        }
+      ]
+    },
+    {
+      "order_id": "W029",
+      "customer": "白根製作所",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P11",
+          "qty": 200
+        },
+        {
+          "line_no": 2,
+          "product_code": "P11",
+          "qty": 500
+        },
+        {
+          "line_no": 3,
+          "product_code": "P09",
+          "qty": 100
+        }
+      ]
+    },
+    {
+      "order_id": "W030",
+      "customer": "浅間工業",
+      "items": [
+        {
+          "line_no": 1,
+          "product_code": "P02",
+          "qty": 200
+        },
+        {
+          "line_no": 2,
+          "product_code": "P05",
+          "qty": 500
+        }
+      ]
+    }
+  ]
+}
