@@ -171,3 +171,30 @@ class KitTest(TempCase):
         self.assertEqual([95.0], collect(str(kit / "計測記録.csv"))[("B08", "導入後")], "計測記録は残る")
         with self.assertRaises(ValueError):
             make_kit(kit)  # 既存のキットは上書きしない
+
+
+class BaseFolderWebTest(WebTest):
+    def test_relative_paths_resolve_against_base(self):
+        base = str(SAMPLES)
+        st, data = self.req("POST", "/api/execute", {"task": "B30", "mode": "preview", "base": base,
+                                                       "params": {"shipments": "B30\shipments.csv", "slips": "B30/slips"}})
+        self.assertEqual(200, st, data)
+        self.assertEqual(50, json.loads(data)["summary"]["配送レコード数"])
+        st, data = self.req("POST", "/api/intake", {"paths": ["受付サンプル\受付フォルダ"], "mode": "preview", "base": base})
+        self.assertEqual(200, st, data)
+        self.assertEqual(130, json.loads(data)["summary"]["取り込んだファイル数"])
+        st, data = self.req("GET", "/api/tasks")
+        self.assertEqual(base, json.loads(data)["samples_dir"])
+
+    def test_run_on_samples_is_blocked(self):
+        base = str(SAMPLES)
+        st, data = self.req("POST", "/api/intake", {"paths": ["受付サンプル\受付フォルダ"], "mode": "run", "base": base,
+                                                      "confirm": {"intake": "x"}})
+        self.assertEqual(400, st)
+        self.assertIn("samples", json.loads(data)["error"])
+        st, data = self.req("POST", "/api/execute", {"task": "B08", "mode": "run", "base": base,
+                                                       "params": {"source": "B08\input"}, "fingerprint": "x"})
+        self.assertEqual(400, st)
+        self.assertEqual(30, len(os.listdir(SAMPLES / "B08" / "input")))
+        st, _ = self.req("POST", "/api/execute", {"task": "B55", "mode": "run", "base": base, "params": {"log": "B55\inspection.log"}})
+        self.assertEqual(200, st, "読み取りのみの業務は実行できる")

@@ -76,6 +76,8 @@
   form label { font-weight: 600; } form label small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
   .tasklist { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .hidden { display: none !important; }
+  .basebox { margin: 10px 0 8px; } .basebox label { font-size: 12px; font-weight: 600; display: block; margin-bottom: 3px; }
+  .basebox input { font-family: Consolas, "Yu Gothic UI", monospace; font-size: 13px; background: #f8f9fb; }
   @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -93,7 +95,9 @@
       <div class="panel">
         <h2><span class="step">1</span>取り込む</h2>
         <div class="muted small">受付フォルダ（メール .eml・書類・配送伝票・CSV・ログが混ざっていて構いません）を指定してください。複数ある場合は1行に1つ書きます。中身を見て、9業務の処理へ自動で振り分けます。</div>
-        <textarea id="paths" placeholder="例: C:\受付\2026-12-16"></textarea>
+        <div class="basebox"><label>基準フォルダ <span class="muted small">（相対パスはこのフォルダからの場所として扱います。C:\ から始まるパスはそのまま使います）</span></label>
+          <div style="display:flex;gap:6px"><input class="base" placeholder="基準フォルダ"><button class="btn base-reset" type="button">samples に戻す</button></div></div>
+        <textarea id="paths" placeholder="例: 受付サンプル\受付フォルダ"></textarea>
         <details>
           <summary>設定（判定の閾値・同名の扱い）</summary>
           <div class="settings">
@@ -120,6 +124,8 @@
       <div class="panel">
         <h2>業務を指定して実行</h2>
         <div class="muted small" style="margin-bottom:10px">1つの業務だけを実行します（業務別の時間計測や、入力を個別に指定したいとき用）。普段は「受付」から実行してください。</div>
+        <div class="basebox"><label>基準フォルダ <span class="muted small">（相対パスはこのフォルダからの場所として扱います。例: B30\shipments.csv）</span></label>
+          <div style="display:flex;gap:6px"><input class="base" placeholder="基準フォルダ"><button class="btn base-reset" type="button">samples に戻す</button></div></div>
         <div class="tasklist" id="tasklist"></div>
         <div id="singleForm"></div>
       </div>
@@ -163,7 +169,11 @@ function show(view) {
 
 async function init() {
   const d = await api("/api/tasks");
-  S.tasks = d.tasks; S.labels = d.status_labels;
+  S.tasks = d.tasks; S.labels = d.status_labels; S.samplesDir = d.samples_dir;
+  const setBase = v => { S.base = v; localStorage.setItem("base", v); document.querySelectorAll("input.base").forEach(el => { if (el.value !== v) el.value = v; }); };
+  setBase(localStorage.getItem("base") || d.samples_dir);
+  document.querySelectorAll("input.base").forEach(el => el.oninput = () => { setBase(el.value.trim().replace(/^"(.*)"$/, "$1")); invalidate(); });
+  document.querySelectorAll(".base-reset").forEach(b => b.onclick = () => { setBase(S.samplesDir); invalidate(); });
   $("#home").textContent = "履歴・出力の保存先: " + d.home;
   document.querySelectorAll("header nav button").forEach(b => b.onclick = () => show(b.dataset.view));
   $("#previewBtn").onclick = () => intake("preview");
@@ -185,7 +195,7 @@ function intakeInput() {
   const settings = {};
   document.querySelectorAll("[data-s]").forEach(el => { if (el.value.trim() !== "") settings[el.dataset.s] = el.value.trim(); });
   localStorage.setItem("intake", JSON.stringify({ paths: $("#paths").value, settings }));
-  return { paths, settings };
+  return { paths, settings, base: S.base };
 }
 function invalidate() {
   if (S.intake && S.intake.mode === "preview" && !S.intake.from_history) { S.intake.stale = true; renderActionbar(); }
@@ -359,7 +369,7 @@ async function single(mode) {
     if (v !== "") params[k] = v.includes(";") ? v.split(";").map(x => x.trim()).filter(Boolean) : v;
   });
   localStorage.setItem("params:" + t.id, JSON.stringify(params));
-  const body = { task: t.id, mode, params };
+  const body = { task: t.id, mode, params, base: S.base };
   if (mode === "run" && t.changes_files) {
     if (!S.singleRes || !S.singleRes.fingerprint) return;
     if (!confirm(`${S.singleRes.summary["改名予定"] || 0} 件を改名・移動します。実行しますか？`)) return;

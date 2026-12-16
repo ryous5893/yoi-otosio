@@ -16,6 +16,28 @@ from .runner import STATUS_LABELS, RunError, Runner
 from .tasks import REGISTRY
 
 STATIC = Path(__file__).resolve().parent / "static"
+SAMPLES_DIR = Path(__file__).resolve().parent.parent / "samples"
+PATH_KINDS = {"dir", "file", "path"}
+
+
+def resolve_path(value, base: str | None):
+    """相対パスを基準フォルダからの場所として補う（完全なパスはそのまま）。リストにも対応。"""
+    if isinstance(value, (list, tuple)):
+        return [resolve_path(v, base) for v in value]
+    if not isinstance(value, str) or not value.strip() or not base:
+        return value
+    v = value.strip().strip('"')
+    return v if os.path.isabs(v) else os.path.normpath(os.path.join(base, v))
+
+
+def guard_samples(paths) -> None:
+    """同梱サンプル（正解データ）の中でファイルを動かす実行を止める。プレビューと読み取りのみの業務は可。"""
+    items = paths if isinstance(paths, (list, tuple)) else [paths]
+    root = os.path.normcase(str(SAMPLES_DIR))
+    for p in items:
+        if isinstance(p, str) and p and os.path.normcase(os.path.abspath(p)).startswith(root):
+            raise ValueError("samples フォルダは正解データのため、ファイルを改名・移動する実行はできません（プレビューは可）。"
+                             "計測キット（python -m fileflow kit）か、samples をコピーしたフォルダで実行してください")
 ALLOWED_HOSTS = ("127.0.0.1", "localhost")
 
 
@@ -71,7 +93,7 @@ def make_handler(runner: Runner):
                     return self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
                 if url.path == "/api/tasks":
                     return self._json({"tasks": [t.describe() for t in REGISTRY.values()], "status_labels": STATUS_LABELS,
-                                       "home": str(runner.home)})
+                                       "home": str(runner.home), "samples_dir": str(SAMPLES_DIR)})
                 if url.path == "/api/history":
                     top = q.get("all", ["0"])[0] != "1"
                     return self._json({"runs": runner.history.list_runs(int(q.get("limit", ["100"])[0]), top_only=top)})
@@ -105,13 +127,25 @@ def make_handler(runner: Runner):
             try:
                 body = self._body()
                 if url.path == "/api/execute":
-                    r = runner.execute(body["task"], body.get("params") or {}, body.get("mode", "preview"),
+                    task = REGISTRY.get(body.get("task"))
+                    params = dict(body.get("params") or {})
+                    if task:
+                        kinds = {p.name: p.kind for p in task.params}
+                        params = {k: resolve_path(v, body.get("base")) if kinds.get(k) in PATH_KINDS else v
+                                  for k, v in params.items()}
+                        if task.changes_files and body.get("mode") == "run":
+                            guard_samples([params.get("source"), params.get("dest")])
+                    r = runner.execute(body["task"], params, body.get("mode", "preview"),
                                        fingerprint=body.get("fingerprint"))
                     return self._json(r)
                 if url.path == "/api/batch":
                     return self._json(runner.execute_batch(body["jobs"]))
                 if url.path == "/api/intake":
-                    return self._json(run_intake(runner, body.get("paths") or [], body.get("mode", "preview"),
+                    paths = resolve_path(body.get("paths") or [], body.get("base"))
+                    if body.get("mode") == "run":
+                        guard_samples(paths)
+                    return self._json(run_intake(runner, paths,
+                                                 body.get("mode", "preview"),
                                                  body.get("settings") or {}, body.get("confirm")))
                 if url.path == "/api/classify":
                     return self._json({"files": [e.to_dict() for e in classify(body.get("paths") or [])]})
