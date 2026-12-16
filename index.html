@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>営業・納品管理</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #18302a; background: #f1f5f2; }
+    body { margin: 0; }
+    main { max-width: 66rem; margin: auto; padding: 3rem clamp(1rem, 5vw, 3.5rem); }
+    h1 { margin: 0 0 1.5rem; font-size: clamp(1.65rem, 5vw, 2.6rem); }
+    h2 { font-size: 1.25rem; }
+    section, form { background: #fff; border: 1px solid #ccd9d1; padding: 1.25rem; border-radius: .75rem; margin-block: 1rem; }
+    label { display: block; font-weight: 700; margin-bottom: .5rem; }
+    input { display: block; max-width: 100%; }
+    select, input[type="date"], textarea { max-width: 100%; padding: .45rem; font: inherit; }
+    .field { margin-block: 1rem; }
+    a { color: #075a46; }
+    button, .action { border: 1px solid #075a46; border-radius: .4rem; background: #075a46; color: #fff; padding: .6rem .85rem; font: inherit; text-decoration: none; }
+    button:disabled { opacity: .65; }
+    .controls { display: flex; align-items: center; flex-wrap: wrap; gap: .9rem; margin-top: 1rem; }
+    .errors { color: #842e21; border-color: #d6a99f; }
+    details { border-top: 1px solid #dce6df; padding-block: .8rem; overflow-wrap: anywhere; }
+    summary { cursor: pointer; font-weight: 650; }
+    pre { white-space: pre-wrap; font: inherit; background: #f1f5f2; padding: 1rem; }
+    iframe { width: 100%; min-height: 21rem; border: 1px solid #ccd9d1; border-radius: .4rem; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: .55rem .7rem; border-bottom: 1px solid #dce6df; text-align: left; white-space: pre-wrap; }
+    th { background: #eef3ef; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>営業・納品管理</h1>
+    <form id="schedule">
+      <label for="workflow">業務</label>
+      <select id="workflow">
+        <option value="delivery">B03・B52 納品書類の一括作成</option>
+        <option value="B02">B02 未回答見積の督促一覧</option>
+        <option value="B04">B04 営業活動の週次集計</option>
+        <option value="B07">B07 顧客別受注率の集計</option>
+        <option value="B09">B09 フォロー予定日の作成</option>
+        <option value="B10">B10 案件別配送費の見積</option>
+        <option value="B27">B27 配送便別の荷物仕分け</option>
+        <option value="B28">B28 未納品の再配送一覧</option>
+        <option value="B29">B29 配送重量別の運賃計算</option>
+      </select>
+      <div id="as-of-field" class="field" hidden>
+        <label for="as-of">督促判定の基準日</label>
+        <input id="as-of" type="date">
+      </div>
+      <div id="holidays-field" class="field" hidden>
+        <label for="holidays">土日以外の休日（任意）</label>
+        <textarea id="holidays" rows="3" placeholder="2026-12-21" aria-describedby="holidays-help"></textarea>
+        <p id="holidays-help">YYYY-MM-DD形式で1行に1日ずつ入力します。</p>
+      </div>
+      <div class="field">
+      <label id="file-label" for="file">納品予定表（UTF-8のCSV）</label>
+      <input id="file" type="file" accept=".csv,text/csv" required>
+      </div>
+      <div id="rates-field" class="field" hidden>
+        <label for="rates">運賃表（UTF-8のCSV、任意）</label>
+        <input id="rates" type="file" accept=".csv,text/csv">
+        <p><a href="/samples/B29-rates.csv" download="B29-rates.csv">サンプル運賃表</a></p>
+      </div>
+      <div class="controls">
+        <button type="submit">明細とメール下書きを作成</button>
+        <a id="sample" href="/sample.csv" download="納品予定サンプル.csv">サンプルCSV</a>
+      </div>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="errors" class="errors" hidden>
+      <h2>確認が必要な行</h2>
+      <ul id="error-list"></ul>
+    </section>
+    <section id="results" hidden>
+      <div class="controls">
+        <h2 id="results-title">出荷別のプレビュー</h2>
+        <a id="download" class="action" download="納品書類.zip">一括保存（ZIP）</a>
+      </div>
+      <div id="deliveries"></div>
+      <div id="report-table" class="table-wrap" role="region" aria-label="集計結果" tabindex="0" hidden></div>
+    </section>
+  </main>
+  <script>
+    const form = document.querySelector('#schedule');
+    const file = document.querySelector('#file');
+    const fileLabel = document.querySelector('#file-label');
+    const workflow = document.querySelector('#workflow');
+    const sample = document.querySelector('#sample');
+    const asOf = document.querySelector('#as-of');
+    const holidays = document.querySelector('#holidays');
+    const rates = document.querySelector('#rates');
+    const button = form.querySelector('button');
+    const status = document.querySelector('#status');
+    const errorSection = document.querySelector('#errors');
+    const errorList = document.querySelector('#error-list');
+    const results = document.querySelector('#results');
+    const resultsTitle = document.querySelector('#results-title');
+    const deliveries = document.querySelector('#deliveries');
+    const reportTable = document.querySelector('#report-table');
+    const download = document.querySelector('#download');
+    let downloadUrl;
+    const fileLabels = {
+      delivery: '納品予定表', B02: '見積台帳', B04: '営業活動記録', B07: '見積結果',
+      B09: '顧客接点', B10: '配送費見積依頼', B27: '配送指示', B28: '配送履歴', B29: '配送重量一覧',
+    };
+    const today = new Date();
+    asOf.value = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
+      .map((value) => String(value).padStart(2, '0')).join('-');
+
+    function element(tag, content) {
+      const item = document.createElement(tag);
+      item.textContent = content;
+      return item;
+    }
+
+    function preview(delivery) {
+      const details = document.createElement('details');
+      details.append(
+        element('summary', `${delivery.shipment} / ${delivery.destination} / ${delivery.items}明細`),
+        element('p', `ZIP内のフォルダー ${delivery.folder}`),
+        element('h3', '案内メールの下書き'),
+        element('p', `宛先 ${delivery.to}`),
+        element('p', `件名 ${delivery.subject}`),
+        element('pre', delivery.body),
+        element('h3', '納品明細HTML'),
+      );
+      details.addEventListener('toggle', () => {
+        if (!details.open) return;
+        const frame = document.createElement('iframe');
+        frame.title = `${delivery.shipment}の納品明細`;
+        frame.setAttribute('sandbox', '');
+        frame.srcdoc = delivery.html;
+        details.append(frame);
+      }, { once: true });
+      return details;
+    }
+
+    function clearResults() {
+      errorSection.hidden = true;
+      errorList.replaceChildren();
+      results.hidden = true;
+      deliveries.replaceChildren();
+      reportTable.replaceChildren();
+      reportTable.hidden = true;
+      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+      downloadUrl = undefined;
+      download.removeAttribute('href');
+    }
+
+    function updateWorkflow() {
+      const id = workflow.value;
+      const delivery = id === 'delivery';
+      fileLabel.textContent = `${fileLabels[id]}（UTF-8のCSV）`;
+      button.textContent = delivery ? '明細とメール下書きを作成' : '結果を作成';
+      sample.href = delivery ? '/sample.csv' : `/samples/${id}.csv`;
+      sample.download = delivery ? '納品予定サンプル.csv' : `${id}.csv`;
+      document.querySelector('#as-of-field').hidden = id !== 'B02';
+      asOf.required = id === 'B02';
+      document.querySelector('#holidays-field').hidden = id !== 'B09';
+      document.querySelector('#rates-field').hidden = id !== 'B29';
+    }
+
+    function prepareDownload(data, mime, name, label) {
+      const bytes = Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0));
+      downloadUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      download.href = downloadUrl;
+      download.download = name;
+      download.textContent = label;
+    }
+
+    function showReport(result, id) {
+      const table = document.createElement('table');
+      const headers = table.createTHead().insertRow();
+      for (const name of result.headers) {
+        const header = element('th', name);
+        header.scope = 'col';
+        headers.append(header);
+      }
+      const body = table.createTBody();
+      for (const values of result.rows) {
+        const row = body.insertRow();
+        for (const value of values) row.insertCell().textContent = value;
+      }
+      if (!result.rows.length) {
+        const cell = body.insertRow().insertCell();
+        cell.colSpan = result.headers.length;
+        cell.textContent = '対象行はありません。';
+      }
+      reportTable.append(table);
+      reportTable.hidden = false;
+      resultsTitle.textContent = '結果のプレビュー';
+      prepareDownload(result.csv, 'text/csv;charset=utf-8', `${id}-結果.csv`, '結果を保存（CSV）');
+      status.textContent = result.summary;
+      results.hidden = false;
+    }
+
+    async function readCsv(selected) {
+      const data = await selected.arrayBuffer();
+      try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(data);
+      } catch {
+        throw new Error('CSVをUTF-8形式（BOM付き可）で保存してください。');
+      }
+    }
+
+    workflow.addEventListener('change', () => {
+      file.value = '';
+      clearResults();
+      status.textContent = '';
+      updateWorkflow();
+    });
+    updateWorkflow();
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const selected = file.files[0];
+      if (!selected) return;
+      const id = workflow.value;
+      const delivery = id === 'delivery';
+      const rateFile = id === 'B29' ? rates.files[0] : undefined;
+      const inputs = [button, file, workflow, rates, asOf, holidays];
+      for (const input of inputs) input.disabled = true;
+      status.textContent = '作成中です。';
+      clearResults();
+
+      try {
+        if (selected.size + (rateFile?.size ?? 0) > 5 * 1024 * 1024) {
+          throw new Error('CSVファイルは合計5 MiB以下にしてください。');
+        }
+        const body = delivery ? selected : JSON.stringify({
+          source: await readCsv(selected), asOf: asOf.value, holidays: holidays.value,
+          rates: rateFile ? await readCsv(rateFile) : '',
+        });
+        const response = await fetch(delivery ? '/generate' : `/reports/${id}`, {
+          method: 'POST', headers: { 'Content-Type': delivery ? 'application/octet-stream' : 'application/json' }, body,
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        for (const issue of result.errors) errorList.append(element('li', issue));
+        errorSection.hidden = result.errors.length === 0;
+        if (!delivery) {
+          showReport(result, id);
+          return;
+        }
+        status.textContent = `${result.deliveries.length}件の出荷書類を作成しました。`;
+        if (result.zip) {
+          prepareDownload(result.zip, 'application/zip', '納品書類.zip', '一括保存（ZIP）');
+          resultsTitle.textContent = '出荷別のプレビュー';
+          for (const entry of result.deliveries) deliveries.append(preview(entry));
+          results.hidden = false;
+        }
+      } catch (error) {
+        status.textContent = `作成できませんでした。${error.message}`;
+      } finally {
+        for (const input of inputs) input.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
