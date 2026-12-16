@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import os
 import threading
 import unittest
 from http.server import ThreadingHTTPServer
@@ -146,3 +147,27 @@ class IntakeWebTest(WebTest):
         self.assertEqual(9, len(json.loads(data)["jobs"]))
         st, data = self.req("GET", "/api/history")
         self.assertEqual(["INTAKE"], [x["task"] for x in json.loads(data)["runs"]])
+
+
+class KitTest(TempCase):
+    def test_kit_and_reset(self):
+        from fileflow.samples import make_kit
+        from fileflow.savings import collect
+        kit = make_kit(self.tmp / "計測キット")
+        for name in ("はじめにお読みください.txt", "計測記録.csv", "入力データを元に戻す.bat", "集計する.bat"):
+            self.assertTrue((kit / name).exists(), name)
+        guide = (kit / "B30_配送伝票の添付漏れ検査" / "手順.txt").read_text(encoding="utf-8-sig")
+        self.assertIn("入力欄にデータを入れ始めた瞬間", guide)
+        self.assertIn("shipments.csv", guide)
+        self.assertEqual({}, collect(str(kit / "計測記録.csv")), "秒が空の行は集計しない")
+        # キットのデータでそのまま実行でき、改名で動いた後に元へ戻せる
+        src = kit / "B08_書類ファイル名の整理" / "入力データ" / "input"
+        p = self.runner.execute("B08", {"source": str(src)}, "preview")
+        self.runner.execute("B08", {"source": str(src)}, "run", fingerprint=p["fingerprint"])
+        self.assertIn("20261201_見積書_A商事.pdf", os.listdir(src))
+        (kit / "計測記録.csv").write_text((kit / "計測記録.csv").read_text(encoding="utf-8-sig").replace("B08,導入後,1,,", "B08,導入後,1,95,"), encoding="utf-8-sig")
+        make_kit(kit, reset=True)
+        self.assertIn("見積書_A商事_20261201.pdf", os.listdir(src))
+        self.assertEqual([95.0], collect(str(kit / "計測記録.csv"))[("B08", "導入後")], "計測記録は残る")
+        with self.assertRaises(ValueError):
+            make_kit(kit)  # 既存のキットは上書きしない

@@ -110,6 +110,9 @@ def main(argv: list[str] | None = None) -> int:
     p_in.add_argument("--json", action="store_true")
     p_det = sub.add_parser("classify", help="受付フォルダの振り分け結果だけを表示（何も実行しない）")
     p_det.add_argument("paths", nargs="+")
+    p_kit = sub.add_parser("kit", help="時間計測用のキット（入力データ・手順書・記録用紙）を作る")
+    p_kit.add_argument("--dest", help="作成先（既定: デスクトップの「計測キット」）")
+    p_kit.add_argument("--reset", action="store_true", help="入力データだけを初期状態に戻す（計測記録は残す）")
     p_sav = sub.add_parser("savings", help="計測記録CSVから業務一覧との比較表（月間削減見込み）を作る")
     p_sav.add_argument("record", help="計測記録CSV（docs/計測記録_テンプレート.csv の形式）")
     p_srv = sub.add_parser("serve", help="ブラウザ画面を起動")
@@ -177,6 +180,15 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         _print_intake(r)
         return 0 if r["status"] in ("success", "review") else 1
+    if args.cmd == "kit":
+        from .samples import make_kit
+        try:
+            kit = make_kit(args.dest, reset=args.reset)
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 1
+        print(("入力データを初期状態に戻しました: " if args.reset else "計測キットを作りました: ") + str(kit))
+        return 0
     if args.cmd == "savings":
         from .savings import report
         print(report(args.record))
