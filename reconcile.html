@@ -8,22 +8,13 @@
   <script src="shared.js" defer></script>
   <script src="ui.js" defer></script>
   <script src="reconcile.js" defer></script>
-  <script src="sample.js" defer></script>
   <script src="reconcile-app.js" defer></script>
 </head>
 <body>
   <header class="site-header">
     <div class="page-width header-content">
       <span>見積・請求・経理照合</span>
-      <nav class="workflow-nav" aria-label="業務メニュー">
-        <a href="distribution.html">配布データ</a>
-        <a href="index.html">B01 見積計算</a>
-        <a href="invoice.html">B31 請求計算</a>
-        <a href="ledger.html">台帳集計</a>
-        <a href="reconcile.html" aria-current="page">消込・突合</a>
-        <a href="checks.html">承認・重複確認</a>
-        <a href="supplier.html">支払・会計取込</a>
-      </nav>
+      <a class="business-list-link" href="index.html#B32">業務一覧へ</a>
     </div>
   </header>
   <main class="page-width">
@@ -45,7 +36,6 @@
           <div class="file-field">
             <div class="field-heading">
               <label for="reconcile-left">請求一覧</label>
-              <button type="button" class="text-button" id="download-left">請求サンプル</button>
             </div>
             <div class="file-picker">
               <input id="reconcile-left" type="file" accept=".csv,text/csv" aria-describedby="reconcile-left-help">
@@ -57,7 +47,6 @@
           <div class="file-field">
             <div class="field-heading">
               <label id="reconcile-right-label" for="reconcile-right">入金明細</label>
-              <button type="button" class="text-button" id="download-right">入金サンプル</button>
             </div>
             <div class="file-picker">
               <input id="reconcile-right" type="file" accept=".csv,text/csv" aria-describedby="reconcile-right-help">
@@ -68,7 +57,6 @@
           </div>
           <div class="form-actions">
             <button type="submit" class="button primary" id="calculate" disabled>照合する</button>
-            <button type="button" class="button secondary" id="try-sample">サンプルで試す</button>
           </div>
           <p class="input-note">CSV形式 · UTF-8／Shift_JIS</p>
         </form>

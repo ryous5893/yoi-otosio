@@ -3,90 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>配布データ処理 · 見積・請求・経理照合</title>
+  <title>見積・請求・経理照合</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="shared.js" defer></script>
-  <script src="ui.js" defer></script>
-  <script src="source-files.js" defer></script>
-  <script src="distribution.js" defer></script>
-  <script src="distribution-app.js" defer></script>
+  <script>
+    const destination = new URL('index.html', location.href);
+    destination.search = location.search;
+    destination.hash = location.hash;
+    location.replace(destination.href);
+  </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="page-width header-content">
-      <span>見積・請求・経理照合</span>
-      <nav class="workflow-nav" aria-label="業務メニュー">
-        <a href="distribution.html" aria-current="page">配布データ</a>
-        <a href="index.html">B01 見積計算</a>
-        <a href="invoice.html">B31 請求計算</a>
-        <a href="ledger.html">台帳集計</a>
-        <a href="reconcile.html">消込・突合</a>
-        <a href="checks.html">承認・重複確認</a>
-        <a href="supplier.html">支払・会計取込</a>
-      </nav>
-    </div>
-  </header>
-  <main class="page-width">
-    <div class="page-heading">
-      <h1>配布データ処理</h1>
-      <p>配布 ZIP または各業務の入力ファイルを選び、指定形式の CSV を作成します。</p>
-    </div>
-    <div class="workspace">
-      <section class="panel input-panel" aria-labelledby="input-heading">
-        <h2 id="input-heading">入力データ</h2>
-        <form id="distribution-form">
-          <div class="file-field form-field">
-            <label for="distribution-workflow">処理する業務</label>
-            <select id="distribution-workflow"></select>
-          </div>
-          <div class="file-field">
-            <div class="field-heading">
-              <label for="distribution-file">配布 ZIP または入力ファイル</label>
-            </div>
-            <div class="file-picker">
-              <input id="distribution-file" type="file" accept=".zip,.xlsx,.csv,.xml" aria-describedby="distribution-help">
-              <span class="file-action" aria-hidden="true">選択</span>
-              <span id="distribution-name" class="file-name" aria-hidden="true">ファイルを選択</span>
-            </div>
-            <p id="distribution-help" class="help"></p>
-          </div>
-          <div id="distribution-cutoff-field" class="file-field form-field" hidden>
-            <label for="distribution-cutoff">基準日</label>
-            <input id="distribution-cutoff" type="date" value="2026-11-25" required disabled>
-          </div>
-          <div id="distribution-month-field" class="file-field form-field" hidden>
-            <label for="distribution-month">締め月</label>
-            <input id="distribution-month" type="month" value="2026-11" required disabled>
-          </div>
-          <div class="form-actions">
-            <button type="submit" id="calculate" class="button primary" disabled>処理する</button>
-          </div>
-        </form>
-      </section>
-      <section class="panel result-panel" aria-labelledby="result-heading">
-        <div class="result-heading">
-          <h2 id="result-heading">出力結果</h2>
-          <button type="button" id="save-result" class="button secondary" disabled>CSVを保存</button>
-        </div>
-        <div class="summary">
-          <div>
-            <p class="summary-label" id="distribution-output-name">見積明細.csv</p>
-            <p id="distribution-count" class="amount">—</p>
-          </div>
-          <p id="distribution-total" class="summary-count" hidden></p>
-        </div>
-        <p id="status" class="status" role="status">入力ファイルを選択してください。</p>
-        <div id="distribution-results" hidden>
-          <h3 id="result-table-heading" class="table-heading">CSV プレビュー</h3>
-          <div class="table-scroll" role="region" aria-labelledby="result-table-heading" tabindex="0">
-            <table>
-              <thead><tr id="distribution-columns"></tr></thead>
-              <tbody id="distribution-rows"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-    </div>
-  </main>
+  <main class="page-width"><a href="index.html">業務一覧を開く</a></main>
 </body>
 </html>

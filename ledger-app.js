@@ -14,16 +14,11 @@
   const rowCount = element('ledger-row-count');
   const detailRows = element('ledger-detail-rows');
   const { workflows } = ledgerCalculator;
-  let usingSample = false;
   let result = null;
   let inputVersion = 0;
 
   function selectedWorkflow() {
     return workflows[workflowInput.value];
-  }
-
-  function sampleName() {
-    return `サンプル${selectedWorkflow().fileLabel}.csv`;
   }
 
   function showStatus(message, kind = '') {
@@ -32,7 +27,7 @@
   }
 
   function canCalculate() {
-    return (usingSample || fileInput.files.length > 0) && criterionInput.validity.valid;
+    return fileInput.files.length > 0 && criterionInput.validity.valid;
   }
 
   function clearResult() {
@@ -51,9 +46,9 @@
     inputVersion += 1;
     clearResult();
     const workflow = selectedWorkflow();
-    element('ledger-filename').textContent = usingSample ? sampleName() : (fileInput.files[0]?.name ?? 'CSVファイルを選択');
+    element('ledger-filename').textContent = fileInput.files[0]?.name ?? 'CSVファイルを選択';
     calculateButton.disabled = !canCalculate();
-    if (!usingSample && !fileInput.files.length) {
+    if (!fileInput.files.length) {
       showStatus(`${workflow.fileLabel}を選択し、「明細を集計」を押してください。`);
     } else if (!criterionInput.validity.valid) {
       showStatus(`${workflow.criterionLabel}を指定してください。`);
@@ -63,7 +58,6 @@
   }
 
   function updateWorkflow() {
-    usingSample = false;
     fileInput.value = '';
     const workflow = selectedWorkflow();
     element('ledger-file-label').textContent = workflow.fileLabel;
@@ -169,7 +163,7 @@
     calculateButton.disabled = true;
     showStatus(`${workflow.fileLabel}を読み込んでいます。`);
     try {
-      const source = usingSample ? ledgerSamples[code].source : await readFile(fileInput.files[0], workflow.fileLabel);
+      const source = await readFile(fileInput.files[0], workflow.fileLabel);
       if (version !== inputVersion) return;
       result = ledgerCalculator.calculate(code, source, criterionInput.value);
       renderResults(result, workflow);
@@ -184,25 +178,12 @@
   }
 
   workflowInput.addEventListener('change', updateWorkflow);
-  fileInput.addEventListener('change', () => {
-    usingSample = false;
-    updateInputs();
-  });
+  fileInput.addEventListener('change', updateInputs);
   criterionInput.addEventListener('input', updateInputs);
   filter.addEventListener('change', renderDetails);
   element('ledger-form').addEventListener('submit', event => {
     event.preventDefault();
     calculate();
-  });
-  element('try-sample').addEventListener('click', () => {
-    usingSample = true;
-    fileInput.value = '';
-    criterionInput.value = ledgerSamples[workflowInput.value].criterion ?? '';
-    updateInputs();
-    calculate();
-  });
-  element('download-sample').addEventListener('click', () => {
-    downloadCsv(`\uFEFF${ledgerSamples[workflowInput.value].source}`, sampleName());
   });
   saveButton.addEventListener('click', () => {
     if (!result) return;

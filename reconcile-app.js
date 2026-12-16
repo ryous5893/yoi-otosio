@@ -14,7 +14,6 @@
   const resultSection = element('reconcile-results');
   const tableBody = element('reconcile-rows');
   const { workflows } = reconciliation;
-  let usingSample = false;
   let result = null;
   let inputVersion = 0;
 
@@ -22,13 +21,8 @@
     return workflows[workflowInput.value];
   }
 
-  function sampleName(side) {
-    const label = side === 'left' ? '請求一覧' : currentWorkflow().rightLabel;
-    return `${workflowInput.value}_サンプル${label}.csv`;
-  }
-
   function canCalculate() {
-    return usingSample || (leftInput.files.length > 0 && rightInput.files.length > 0);
+    return leftInput.files.length > 0 && rightInput.files.length > 0;
   }
 
   function showStatus(message, kind = '') {
@@ -49,7 +43,7 @@
     inputVersion += 1;
     clearResult();
     for (const [side, input] of [['left', leftInput], ['right', rightInput]]) {
-      element(`reconcile-${side}-name`).textContent = usingSample ? sampleName(side) : (input.files[0]?.name ?? 'CSVファイルを選択');
+      element(`reconcile-${side}-name`).textContent = input.files[0]?.name ?? 'CSVファイルを選択';
     }
     calculateButton.disabled = !canCalculate();
     showStatus(canCalculate() ? '「照合する」を押すと、照合結果を確認できます。' : '2つの CSV を選択し、「照合する」を押してください。');
@@ -57,11 +51,9 @@
 
   function updateWorkflow() {
     const workflow = currentWorkflow();
-    usingSample = false;
     rightInput.value = '';
     element('reconcile-right-label').textContent = workflow.rightLabel;
     element('reconcile-right-help').textContent = workflow.rightHelp;
-    element('download-right').textContent = workflowInput.value === 'B32' ? '入金サンプル' : '会計サンプル';
     element('right-line-header').textContent = workflowInput.value === 'B32' ? '入金CSV行' : '会計CSV行';
     element('right-amount-header').textContent = workflow.rightAmount;
     element('reconcile-table-help').textContent = `差額は${workflow.rightAmount}−請求額です。行番号は元の CSV ファイルでの位置です。`;
@@ -135,8 +127,7 @@
     calculateButton.disabled = true;
     showStatus('照合する CSV を読み込んでいます。');
     try {
-      const sample = reconciliationSamples[code];
-      const [left, right] = usingSample ? [sample.left, sample.right] : await Promise.all([
+      const [left, right] = await Promise.all([
         readFile(leftInput.files[0], '請求一覧'),
         readFile(rightInput.files[0], workflow.rightLabel),
       ]);
@@ -155,28 +146,13 @@
 
   workflowInput.addEventListener('change', updateWorkflow);
   for (const input of [leftInput, rightInput]) {
-    input.addEventListener('change', () => {
-      usingSample = false;
-      updateInputs();
-    });
+    input.addEventListener('change', updateInputs);
   }
   filter.addEventListener('change', renderRows);
   element('reconcile-form').addEventListener('submit', event => {
     event.preventDefault();
     calculate();
   });
-  element('try-sample').addEventListener('click', () => {
-    usingSample = true;
-    leftInput.value = '';
-    rightInput.value = '';
-    updateInputs();
-    calculate();
-  });
-  for (const side of ['left', 'right']) {
-    element(`download-${side}`).addEventListener('click', () => {
-      downloadCsv(`\uFEFF${reconciliationSamples[workflowInput.value][side]}`, sampleName(side));
-    });
-  }
   saveButton.addEventListener('click', () => {
     if (!result) return;
     const filename = `${result.code}_${currentWorkflow().title}${result.reviewCount ? '_要確認' : ''}.csv`;

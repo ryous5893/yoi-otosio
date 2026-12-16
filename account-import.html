@@ -8,29 +8,16 @@
   <script src="shared.js" defer></script>
   <script src="ui.js" defer></script>
   <script src="account-import.js" defer></script>
-  <script src="sample.js" defer></script>
   <script src="account-import-app.js" defer></script>
 </head>
 <body>
   <header class="site-header">
     <div class="page-width header-content">
       <span>見積・請求・経理照合</span>
-      <nav class="workflow-nav" aria-label="業務メニュー">
-        <a href="distribution.html">配布データ</a>
-        <a href="index.html">B01 見積計算</a>
-        <a href="invoice.html">B31 請求計算</a>
-        <a href="ledger.html">台帳集計</a>
-        <a href="reconcile.html">消込・突合</a>
-        <a href="checks.html">承認・重複確認</a>
-        <a href="supplier.html" aria-current="true">支払・会計取込</a>
-      </nav>
+      <a class="business-list-link" href="index.html#B57">業務一覧へ</a>
     </div>
   </header>
   <main class="page-width">
-    <nav class="section-nav" aria-label="支払・会計取込の業務">
-      <a href="supplier.html">B37 支払予定日</a>
-      <a href="account-import.html" aria-current="page">B57 仕入先XML変換</a>
-    </nav>
     <div class="page-heading">
       <span class="workflow-code">B57</span>
       <h1>仕入先XMLの会計取込形式変換</h1>
@@ -43,7 +30,6 @@
           <div class="file-field">
             <div class="field-heading">
               <label for="xml-files">仕入先XML</label>
-              <a class="text-button" href="samples/b57-xml.zip" download>サンプル40件（ZIP）</a>
             </div>
             <div class="file-picker">
               <input id="xml-files" type="file" accept=".xml,text/xml,application/xml" multiple aria-describedby="xml-help">
@@ -61,12 +47,10 @@
             </div>
             <div class="field-heading">
               <button type="button" id="download-mapping" class="text-button">項目対応を保存</button>
-              <button type="button" id="reset-mapping" class="text-button">サンプル対応に戻す</button>
             </div>
           </details>
           <div class="form-actions">
             <button type="submit" class="button primary" id="calculate" disabled>XMLを変換</button>
-            <button type="button" class="button secondary" id="try-sample">サンプルで試す</button>
           </div>
           <p class="input-note">出力形式 · CSV（UTF-8 BOM付き）</p>
         </form>

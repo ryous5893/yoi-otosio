@@ -5,6 +5,16 @@ const accountImport = (() => {
   const { readTable, readYen, readIsoDate, spreadsheetText, writeCsv, decodeXml } = shared;
   const requiredFields = ['仕入先コード', '請求番号', '請求日', '請求額'];
   const optionalFields = ['消費税額', '通貨', '摘要'];
+  const defaultMapping = [
+    '項目,XMLパス,出力列',
+    '仕入先コード,/Invoice/Supplier/Code,取引先コード',
+    '請求番号,/Invoice/InvoiceNumber,請求書番号',
+    '請求日,/Invoice/InvoiceDate,請求日',
+    '請求額,/Invoice/TotalAmount,請求金額',
+    '消費税額,/Invoice/TaxAmount,消費税額',
+    '通貨,/Invoice/TotalAmount/@currency,通貨',
+    '摘要,/Invoice/Description,摘要',
+  ].join('\n');
   const tagName = /^[\p{L}_][\p{L}\p{N}\p{M}_.-]*$/u;
   function readMapping(source) {
     const { records } = readTable(source, '項目対応', ['項目', 'XMLパス', '出力列']);
@@ -146,5 +156,5 @@ const accountImport = (() => {
     ]);
   }
 
-  return { calculate, importCsv, reportCsv };
+  return { calculate, importCsv, reportCsv, defaultMapping };
 })();

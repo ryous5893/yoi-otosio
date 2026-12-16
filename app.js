@@ -11,7 +11,6 @@ const status = element('status');
 const priceErrors = element('price-errors');
 const rowCount = element('row-count');
 const resultRows = element('result-rows');
-let usingSample = false;
 let result = null;
 let inputVersion = 0;
 
@@ -21,12 +20,12 @@ function showStatus(message, kind = '') {
 }
 
 function canCalculate() {
-  return usingSample || (priceFile.files.length > 0 && quoteFile.files.length > 0);
+  return priceFile.files.length > 0 && quoteFile.files.length > 0;
 }
 
 function updateFileNames() {
-  element('price-name').textContent = usingSample ? 'サンプル価格表.csv' : (priceFile.files[0]?.name ?? 'CSVファイルを選択');
-  element('quote-name').textContent = usingSample ? 'サンプル見積明細.csv' : (quoteFile.files[0]?.name ?? 'CSVファイルを選択');
+  element('price-name').textContent = priceFile.files[0]?.name ?? 'CSVファイルを選択';
+  element('quote-name').textContent = quoteFile.files[0]?.name ?? 'CSVファイルを選択';
   calculateButton.disabled = !canCalculate();
 }
 
@@ -101,7 +100,7 @@ function renderResult(calculation) {
 
   const roundingMessage = `端数処理は${calculation.rounding}です。`;
   if (calculation.complete) {
-    showStatus(`${usingSample ? 'サンプル明細の' : ''}計算が完了しました。${roundingMessage}`, 'success');
+    showStatus(`計算が完了しました。${roundingMessage}`, 'success');
   } else {
     const issues = [
       invalidCount && `見積明細 ${invalidCount} 行`,
@@ -136,12 +135,10 @@ async function runCalculation() {
   showStatus('明細を読み込んでいます。');
 
   try {
-    const [prices, lines] = usingSample
-      ? [quoteSample.prices, quoteSample.lines]
-      : await Promise.all([
-        readFile(priceFile.files[0], '価格表'),
-        readFile(quoteFile.files[0], '見積明細'),
-      ]);
+    const [prices, lines] = await Promise.all([
+      readFile(priceFile.files[0], '価格表'),
+      readFile(quoteFile.files[0], '見積明細'),
+    ]);
     if (currentVersion !== inputVersion) return;
     const calculation = quoteCalculator.calculate(prices, lines, rounding.value);
     renderResult(calculation);
@@ -157,25 +154,13 @@ async function runCalculation() {
 }
 
 for (const input of [priceFile, quoteFile]) {
-  input.addEventListener('change', () => {
-    usingSample = false;
-    updateInputs();
-  });
+  input.addEventListener('change', updateInputs);
 }
 rounding.addEventListener('change', updateInputs);
 form.addEventListener('submit', event => {
   event.preventDefault();
   runCalculation();
 });
-element('try-sample').addEventListener('click', () => {
-  usingSample = true;
-  priceFile.value = '';
-  quoteFile.value = '';
-  updateFileNames();
-  runCalculation();
-});
-element('download-prices').addEventListener('click', () => downloadCsv(`\uFEFF${quoteSample.prices}`, 'サンプル価格表.csv'));
-element('download-lines').addEventListener('click', () => downloadCsv(`\uFEFF${quoteSample.lines}`, 'サンプル見積明細.csv'));
 saveButton.addEventListener('click', () => {
   if (result) downloadCsv(quoteCalculator.resultCsv(result), result.complete ? '見積計算.csv' : '見積計算_要確認.csv');
 });

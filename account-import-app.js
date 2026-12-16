@@ -11,13 +11,11 @@
   const status = element('status');
   const totals = element('xml-totals');
   const rowBody = element('xml-rows');
-  let usingSample = false;
-  let savedMapping = '';
   let result = null;
   let version = 0;
 
   function canCalculate() {
-    return (usingSample || fileInput.files.length > 0) && mappingInput.value.trim() !== '';
+    return fileInput.files.length > 0 && mappingInput.value.trim() !== '';
   }
 
   function showStatus(message, kind = '') {
@@ -38,9 +36,8 @@
   function updateInputs() {
     version += 1;
     clearResult();
-    const count = usingSample ? accountImportSample.files.length : fileInput.files.length;
-    element('xml-name').textContent = usingSample ? `サンプル ${count} 件`
-      : (count > 1 ? `${count} 件のXML` : (fileInput.files[0]?.name ?? 'XMLファイルを選択'));
+    const count = fileInput.files.length;
+    element('xml-name').textContent = count > 1 ? `${count} 件のXML` : (fileInput.files[0]?.name ?? 'XMLファイルを選択');
     calculateButton.disabled = !canCalculate();
     if (!count) showStatus('仕入先XMLを選択し、「XMLを変換」を押してください。');
     else if (!canCalculate()) showStatus('項目対応CSVを入力してください。');
@@ -107,7 +104,7 @@
     calculateButton.disabled = true;
     showStatus('仕入先XMLを読み込んでいます。');
     try {
-      const sources = usingSample ? accountImportSample.files : await Promise.all(Array.from(fileInput.files, readXmlFile));
+      const sources = await Promise.all(Array.from(fileInput.files, readXmlFile));
       if (current !== version) return;
       result = accountImport.calculate(sources, mappingInput.value);
       renderResult(result);
@@ -122,35 +119,19 @@
     }
   }
 
-  fileInput.addEventListener('change', () => {
-    if (usingSample) mappingInput.value = savedMapping;
-    usingSample = false;
-    updateInputs();
-  });
+  fileInput.addEventListener('change', updateInputs);
   mappingInput.addEventListener('input', updateInputs);
   filter.addEventListener('change', renderRows);
   element('account-form').addEventListener('submit', event => {
     event.preventDefault();
     calculate();
   });
-  element('try-sample').addEventListener('click', () => {
-    if (!usingSample) savedMapping = mappingInput.value;
-    usingSample = true;
-    fileInput.value = '';
-    mappingInput.value = accountImportSample.mapping;
-    updateInputs();
-    calculate();
-  });
   element('download-mapping').addEventListener('click', () => downloadCsv(`\uFEFF${mappingInput.value}`, 'B57_項目対応.csv'));
-  element('reset-mapping').addEventListener('click', () => {
-    mappingInput.value = accountImportSample.mapping;
-    updateInputs();
-  });
   saveButton.addEventListener('click', () => {
     if (result?.complete) downloadCsv(accountImport.importCsv(result), 'B57_会計取込.csv');
   });
   reportButton.addEventListener('click', () => {
     if (result) downloadCsv(accountImport.reportCsv(result), 'B57_変換確認結果.csv');
   });
-  mappingInput.value = accountImportSample.mapping;
+  mappingInput.value = accountImport.defaultMapping;
 })();

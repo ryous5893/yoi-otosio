@@ -13,7 +13,6 @@
   const secondary = element('checks-secondary');
   const details = element('checks-detail-rows');
   const { workflows } = workflowChecks;
-  let sampleCode = '';
   let result = null;
   let inputVersion = 0;
 
@@ -21,12 +20,8 @@
     return workflows[workflowInput.value];
   }
 
-  function sampleName() {
-    return `${workflowInput.value}_サンプル${currentWorkflow().fileLabel}.csv`;
-  }
-
   function hasSource() {
-    return Boolean(sampleCode) || fileInput.files.length > 0;
+    return fileInput.files.length > 0;
   }
 
   function canCalculate() {
@@ -52,7 +47,7 @@
     inputVersion += 1;
     clearResult();
     const workflow = currentWorkflow();
-    element('checks-filename').textContent = sampleCode ? sampleName() : (fileInput.files[0]?.name ?? 'CSVファイルを選択');
+    element('checks-filename').textContent = fileInput.files[0]?.name ?? 'CSVファイルを選択';
     calculateButton.disabled = !canCalculate();
     if (!hasSource()) {
       showStatus(`${workflow.fileLabel}を選択し、「明細を確認」を押してください。`);
@@ -63,16 +58,7 @@
     }
   }
 
-  function clearSample() {
-    if (sampleCode === 'B34') {
-      thresholdInput.value = '';
-      categoriesInput.value = '';
-    }
-    sampleCode = '';
-  }
-
   function updateWorkflow() {
-    clearSample();
     fileInput.value = '';
     const workflow = currentWorkflow();
     const approval = workflowInput.value === 'B34';
@@ -170,7 +156,7 @@
     calculateButton.disabled = true;
     showStatus(`${workflow.fileLabel}を読み込んでいます。`);
     try {
-      const source = sampleCode ? checkSamples[code].source : await readFile(fileInput.files[0], workflow.fileLabel);
+      const source = await readFile(fileInput.files[0], workflow.fileLabel);
       if (version !== inputVersion) return;
       result = workflowChecks.calculate(code, source, { threshold: thresholdInput.value, categories: categoriesInput.value });
       renderResult(result);
@@ -185,30 +171,13 @@
   }
 
   workflowInput.addEventListener('change', updateWorkflow);
-  fileInput.addEventListener('change', () => {
-    clearSample();
-    updateInputs();
-  });
+  fileInput.addEventListener('change', updateInputs);
   thresholdInput.addEventListener('input', updateInputs);
   categoriesInput.addEventListener('input', updateInputs);
   filter.addEventListener('change', renderDetails);
   element('checks-form').addEventListener('submit', event => {
     event.preventDefault();
     calculate();
-  });
-  element('try-sample').addEventListener('click', () => {
-    sampleCode = workflowInput.value;
-    fileInput.value = '';
-    const sample = checkSamples[sampleCode];
-    if (sampleCode === 'B34') {
-      thresholdInput.value = sample.threshold;
-      categoriesInput.value = sample.categories;
-    }
-    updateInputs();
-    calculate();
-  });
-  element('download-sample').addEventListener('click', () => {
-    downloadCsv(`\uFEFF${checkSamples[workflowInput.value].source}`, sampleName());
   });
   saveButton.addEventListener('click', () => {
     if (!result) return;

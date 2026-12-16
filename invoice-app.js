@@ -12,8 +12,6 @@
   const totalLabel = element('total-label');
   const totalAmount = element('total-amount');
   const rowCount = element('row-count');
-  const sampleName = 'サンプル請求明細.csv';
-  let usingSample = false;
   let result = null;
   let inputVersion = 0;
 
@@ -23,7 +21,7 @@
   }
 
   function canCalculate() {
-    return usingSample || fileInput.files.length > 0;
+    return fileInput.files.length > 0;
   }
 
   function clearResult() {
@@ -40,7 +38,7 @@
   function updateInputs() {
     inputVersion += 1;
     clearResult();
-    element('invoice-name').textContent = usingSample ? sampleName : (fileInput.files[0]?.name ?? 'CSVファイルを選択');
+    element('invoice-name').textContent = fileInput.files[0]?.name ?? 'CSVファイルを選択';
     calculateButton.disabled = !canCalculate();
     showStatus(canCalculate()
       ? '「請求額を計算」を押すと、税率別の内訳と請求合計を確認できます。'
@@ -96,7 +94,7 @@
     invoiceTables.hidden = false;
     totalAmount.textContent = yen(calculation.total.amount);
     rowCount.textContent = `請求書 ${calculation.invoices.length} 件 · 明細 ${calculation.lines.length} 行`;
-    showStatus(`${usingSample ? 'サンプル明細の' : ''}計算が完了しました。税額の端数処理は${calculation.rounding}です。`, 'success');
+    showStatus(`計算が完了しました。税額の端数処理は${calculation.rounding}です。`, 'success');
   }
 
   async function calculate() {
@@ -107,7 +105,7 @@
     showStatus('請求明細を読み込んでいます。');
 
     try {
-      const source = usingSample ? invoiceSample : await readFile(fileInput.files[0], '請求明細');
+      const source = await readFile(fileInput.files[0], '請求明細');
       if (version !== inputVersion) return;
       const calculation = invoiceCalculator.calculate(source, rounding.value);
       if (calculation.total) renderTotals(calculation);
@@ -125,22 +123,12 @@
     }
   }
 
-  fileInput.addEventListener('change', () => {
-    usingSample = false;
-    updateInputs();
-  });
+  fileInput.addEventListener('change', updateInputs);
   rounding.addEventListener('change', updateInputs);
   element('invoice-form').addEventListener('submit', event => {
     event.preventDefault();
     calculate();
   });
-  element('try-sample').addEventListener('click', () => {
-    usingSample = true;
-    fileInput.value = '';
-    updateInputs();
-    calculate();
-  });
-  element('download-sample').addEventListener('click', () => downloadCsv(`\uFEFF${invoiceSample}`, sampleName));
   saveButton.addEventListener('click', () => {
     if (result) downloadCsv(invoiceCalculator.resultCsv(result), result.total ? '請求金額計算.csv' : '請求金額計算_要確認.csv');
   });

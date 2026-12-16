@@ -8,29 +8,16 @@
   <script src="shared.js" defer></script>
   <script src="ui.js" defer></script>
   <script src="supplier.js" defer></script>
-  <script src="sample.js" defer></script>
   <script src="supplier-app.js" defer></script>
 </head>
 <body>
   <header class="site-header">
     <div class="page-width header-content">
       <span>見積・請求・経理照合</span>
-      <nav class="workflow-nav" aria-label="業務メニュー">
-        <a href="distribution.html">配布データ</a>
-        <a href="index.html">B01 見積計算</a>
-        <a href="invoice.html">B31 請求計算</a>
-        <a href="ledger.html">台帳集計</a>
-        <a href="reconcile.html">消込・突合</a>
-        <a href="checks.html">承認・重複確認</a>
-        <a href="supplier.html" aria-current="page">支払・会計取込</a>
-      </nav>
+      <a class="business-list-link" href="index.html#B37">業務一覧へ</a>
     </div>
   </header>
   <main class="page-width">
-    <nav class="section-nav" aria-label="支払・会計取込の業務">
-      <a href="supplier.html" aria-current="page">B37 支払予定日</a>
-      <a href="account-import.html">B57 仕入先XML変換</a>
-    </nav>
     <div class="page-heading">
       <span class="workflow-code">B37</span>
       <h1>仕入先の支払予定日作成</h1>
@@ -43,7 +30,6 @@
           <div class="file-field">
             <div class="field-heading">
               <label for="purchases-file">仕入明細</label>
-              <button type="button" id="purchases-sample" class="text-button">明細サンプル</button>
             </div>
             <div class="file-picker">
               <input id="purchases-file" type="file" accept=".csv,text/csv" aria-describedby="purchases-help">
@@ -55,7 +41,6 @@
           <div class="file-field">
             <div class="field-heading">
               <label for="terms-file">支払条件表</label>
-              <button type="button" id="terms-sample" class="text-button">条件表サンプル</button>
             </div>
             <div class="file-picker">
               <input id="terms-file" type="file" accept=".csv,text/csv" aria-describedby="terms-help">
@@ -67,7 +52,6 @@
           <div class="file-field">
             <div class="field-heading">
               <label for="holidays-file">休日一覧（任意）</label>
-              <button type="button" id="holidays-sample" class="text-button">休日サンプル</button>
             </div>
             <div class="file-picker">
               <input id="holidays-file" type="file" accept=".csv,text/csv" aria-describedby="holidays-help">
@@ -79,7 +63,6 @@
           </div>
           <div class="form-actions">
             <button type="submit" class="button primary" id="calculate" disabled>支払予定日を作成</button>
-            <button type="button" class="button secondary" id="try-sample">サンプルで試す</button>
           </div>
           <p class="input-note">CSV形式 · UTF-8／Shift_JIS</p>
         </form>

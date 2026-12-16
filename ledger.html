@@ -8,22 +8,13 @@
   <script src="shared.js" defer></script>
   <script src="ui.js" defer></script>
   <script src="ledger.js" defer></script>
-  <script src="sample.js" defer></script>
   <script src="ledger-app.js" defer></script>
 </head>
 <body>
   <header class="site-header">
     <div class="page-width header-content">
       <span>見積・請求・経理照合</span>
-      <nav class="workflow-nav" aria-label="業務メニュー">
-        <a href="distribution.html">配布データ</a>
-        <a href="index.html">B01 見積計算</a>
-        <a href="invoice.html">B31 請求計算</a>
-        <a href="ledger.html" aria-current="page">台帳集計</a>
-        <a href="reconcile.html">消込・突合</a>
-        <a href="checks.html">承認・重複確認</a>
-        <a href="supplier.html">支払・会計取込</a>
-      </nav>
+      <a class="business-list-link" href="index.html#B33">業務一覧へ</a>
     </div>
   </header>
 
@@ -48,7 +39,6 @@
           <div class="file-field">
             <div class="field-heading">
               <label for="ledger-file" id="ledger-file-label">売掛明細</label>
-              <button type="button" class="text-button" id="download-sample">明細サンプル</button>
             </div>
             <div class="file-picker">
               <input id="ledger-file" type="file" accept=".csv,text/csv" aria-describedby="ledger-help">
@@ -66,7 +56,6 @@
 
           <div class="form-actions">
             <button type="submit" class="button primary" id="calculate" disabled>明細を集計</button>
-            <button type="button" class="button secondary" id="try-sample">サンプルで試す</button>
           </div>
           <p class="input-note">CSV形式 · UTF-8／Shift_JIS</p>
         </form>
