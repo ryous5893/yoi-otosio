@@ -13,6 +13,8 @@ from .tasks import REGISTRY
 from .tasks.base import ERROR, WARN, Result
 from .util import unique_dir, write_csv
 
+TASK_ORDER = ["B51", "B15", "B17", "B30", "B55", "B59", "B60", "B08", "B56"]  # 読み取りのみの処理 → 改名・移動の順
+
 STATUS_LABELS = {
     "success": "完了",
     "review": "要確認",
@@ -33,7 +35,7 @@ class Runner:
         self.output_root = self.home / "outputs"
 
     def execute(self, task_id: str, params: dict, mode: str = "run", *, fingerprint: str | None = None,
-                batch_id: str | None = None) -> dict:
+                batch_id: str | None = None, out_dir: Path | None = None) -> dict:
         if task_id not in REGISTRY:
             raise ValueError(f"未登録の業務IDです: {task_id}")
         if mode not in ("preview", "run"):
@@ -41,7 +43,7 @@ class Runner:
         task = REGISTRY[task_id]
         run_id = self.history.start(task_id, mode, params, batch_id=batch_id)
         t0 = time.perf_counter()
-        out_dir: Path | None = None
+        target_dir, out_dir = out_dir, None
         try:
             clean = task.validate(params)
             if mode == "preview":
@@ -51,7 +53,11 @@ class Runner:
                     if not fingerprint:
                         raise ValueError("ファイルを変更する処理です。先にプレビューし、その照合値を指定してください")
                     clean["_fingerprint"] = fingerprint
-                out_dir = unique_dir(self.output_root, f"run{run_id:05d}_{task_id}")
+                if target_dir is not None:
+                    out_dir = Path(target_dir)
+                    out_dir.mkdir(parents=True)  # 既存フォルダは使わない（上書き防止）
+                else:
+                    out_dir = unique_dir(self.output_root, f"run{run_id:05d}_{task_id}")
                 result = task.run(clean, str(out_dir))
                 self._write_outputs(result, out_dir)
             status = result.status or self._judge(result)

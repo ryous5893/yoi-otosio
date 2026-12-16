@@ -135,6 +135,24 @@ def safe_component(value: str) -> str:
     return value.translate(table).strip(" .")
 
 
+def expand_inputs(value, exts: set[str] | None = None) -> list[Path]:
+    """パス指定（ファイル・フォルダ・それらのリスト）をファイルの一覧にする。
+    フォルダは直下のファイルのうち exts に合うものだけを使う。ファイルを直接指定した場合は拡張子を問わない。"""
+    if value in (None, ""):
+        return []
+    items = value if isinstance(value, (list, tuple)) else [value]
+    out: list[Path] = []
+    for v in items:
+        p = Path(v)
+        if p.is_dir():
+            out += sorted(f for f in p.iterdir() if f.is_file() and (not exts or f.suffix.lower() in exts))
+        elif p.is_file():
+            out.append(p)
+        else:
+            raise ValueError(f"見つかりません: {v}")
+    return out
+
+
 def unique_dir(root: str | os.PathLike, name: str) -> Path:
     """root 配下に重複しないディレクトリを作る（既存は使わない）。"""
     root = Path(root)

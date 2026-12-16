@@ -74,10 +74,17 @@ class History:
                  json.dumps(outputs or [], ensure_ascii=False), output_dir, error, run_id),
             )
 
-    def list_runs(self, limit: int = 100) -> list[dict]:
+    def list_runs(self, limit: int = 100, top_only: bool = False) -> list[dict]:
+        """top_only=True なら受付の内訳（子の実行）を除いた一覧。"""
+        where = "WHERE batch_id IS NULL OR batch_id NOT LIKE 'intake-%'" if top_only else ""
         with self._conn() as c:
-            rows = c.execute("SELECT * FROM runs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+            rows = c.execute(f"SELECT * FROM runs {where} ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
         return [self._run_dict(r) for r in rows]
+
+    def children(self, batch_id: str) -> list[dict]:
+        with self._conn() as c:
+            ids = [r[0] for r in c.execute("SELECT id FROM runs WHERE batch_id=? ORDER BY id", (batch_id,))]
+        return [self.get_run(i) for i in ids]
 
     def get_run(self, run_id: int) -> dict | None:
         with self._conn() as c:

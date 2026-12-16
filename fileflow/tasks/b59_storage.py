@@ -15,7 +15,7 @@ import datetime as dt
 import re
 from pathlib import Path
 
-from ..util import col, fmt_dt, nfkc, parse_datetime, read_csv
+from ..util import col, expand_inputs, fmt_dt, nfkc, parse_datetime, read_csv
 from .base import ERROR, OK, WARN, Item, Param, Result, Table, Task
 
 PREFIX = {"": 1, "K": 1024, "M": 1024 ** 2, "G": 1024 ** 3, "T": 1024 ** 4, "P": 1024 ** 5}
@@ -87,8 +87,7 @@ class StorageMonitorTask(Task):
                 terms[tid] = {"name": col(r, "端末名", "name"), "place": col(r, "設置場所", "部署", "location"),
                               "warn": _float(col(r, "注意閾値%", "注意閾値"), warn_pct),
                               "crit": _float(col(r, "危険閾値%", "危険閾値"), crit_pct)}
-        src = Path(params["monitor"])
-        files = sorted(src.glob("*.csv")) if src.is_dir() else [src]
+        files = expand_inputs(params["monitor"], {".csv"})
         latest: dict[tuple[str, str], dict] = {}
         bad_rows, items = [], []
         failed: dict[str, list[str]] = {}

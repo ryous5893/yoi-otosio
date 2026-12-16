@@ -6,7 +6,8 @@
     python -m fileflow run B30 --shipments a.csv --slips DIR
     python -m fileflow batch jobs.json                一括処理
     python -m fileflow history [--id N]               実行履歴
-    python -m fileflow detect PATH                    形式から処理を推定
+    python -m fileflow intake 受付フォルダ             受付（振り分けて全業務をプレビュー）
+    python -m fileflow intake 受付フォルダ --run --confirm intake=..,B08=..,B56=..
     python -m fileflow serve [--port 8765]            画面（ブラウザ）で操作
 """
 from __future__ import annotations
@@ -15,7 +16,7 @@ import argparse
 import json
 import sys
 
-from .detect import detect
+from .intake import classify, run_intake
 from .runner import STATUS_LABELS, RunError, Runner
 from .tasks import REGISTRY
 
@@ -58,6 +59,31 @@ def _print_result(r: dict, show_all: bool) -> None:
         print(f"\n出力先: {r['output_dir']}")
 
 
+def _print_intake(r: dict) -> None:
+    s = r["summary"]
+    print(f"[受付 {r['run_id']}] {'プレビュー（何も変更していません）' if r['mode'] == 'preview' else '実行'} → {r['status_label']} ({r['elapsed_sec']} 秒)")
+    print(f"  取り込み {s['取り込んだファイル数']} 件／振り分け済み {s['振り分け済み']}／未分類 {s['未分類']}／一時ファイル {s['対象外（一時ファイル）']}")
+    print("  種類別: " + "、".join(f"{k} {v}" for k, v in s["種類別"].items()))
+    print("業務別の結果:")
+    for j in r["jobs"]:
+        nums = "、".join(f"{k} {v}" for k, v in j["summary"].items() if isinstance(v, int) and k not in ("照合値",))
+        print(f"  {j['task']} {j['name']}: {j['status_label']}  {nums}{('  ' + j['error']) if j.get('error') else ''}")
+    for n in r.get("notes", []):
+        print(f"  ! {n['source']}: {n['message']}")
+    print(f"要確認 {len(r['review'])} 件（画面または 要確認一覧.csv で確認）")
+    for x in r["review"][:15]:
+        print(f"  {x['task']:<4} [{x['status']}] {x['source']}{(' → ' + x['target']) if x['target'] else ''}  {x['message']}")
+    if len(r["review"]) > 15:
+        print(f"  …ほか {len(r['review']) - 15} 件")
+    if r["mode"] == "preview":
+        conf = ",".join(f"{k}={v}" for k, v in r["fingerprints"].items())
+        print()
+        print(f"確定して実行するには: python -m fileflow intake {' '.join(r.get('paths', [])) or '<同じパス>'} --run --confirm {conf}")
+    if r.get("output_dir"):
+        print()
+        print(f"出力先: {r['output_dir']}")
+
+
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -74,8 +100,16 @@ def main(argv: list[str] | None = None) -> int:
     p_hist = sub.add_parser("history", help="実行履歴")
     p_hist.add_argument("--id", type=int)
     p_hist.add_argument("--limit", type=int, default=20)
-    p_det = sub.add_parser("detect", help="ファイル・フォルダの形式から処理を推定")
-    p_det.add_argument("path")
+    p_in = sub.add_parser("intake", help="受付: フォルダ・ファイルをまとめて取り込み、形式ごとに振り分けて全業務を実行")
+    p_in.add_argument("paths", nargs="+", help="受付フォルダ・ファイル（複数可）")
+    p_in.add_argument("--run", action="store_true", help="確定して実行（改名・移動と結果の保存）。省略時はプレビュー")
+    p_in.add_argument("--confirm", help="プレビューで表示された照合値（--run のとき必須）")
+    p_in.add_argument("--on-conflict", dest="on_conflict", choices=["skip", "suffix"])
+    p_in.add_argument("--max-age-days", dest="max_age_days")
+    p_in.add_argument("--as-of", dest="as_of")
+    p_in.add_argument("--json", action="store_true")
+    p_det = sub.add_parser("classify", help="受付フォルダの振り分け結果だけを表示（何も実行しない）")
+    p_det.add_argument("paths", nargs="+")
     p_sav = sub.add_parser("savings", help="計測記録CSVから業務一覧との比較表（月間削減見込み）を作る")
     p_sav.add_argument("record", help="計測記録CSV（docs/計測記録_テンプレート.csv の形式）")
     p_srv = sub.add_parser("serve", help="ブラウザ画面を起動")
@@ -121,10 +155,28 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{r['id']:>5} {r['started_at']} {r['task']} {r['mode']:<7} {STATUS_LABELS.get(r['status'], r['status']):<5}"
                   f" {r['output_dir'] or ''}{'  ' + r['error'] if r['error'] else ''}")
         return 0
-    if args.cmd == "detect":
-        for s in detect(args.path):
-            print(f"{s['task']} {REGISTRY[s['task']].name}: --{s['param'].replace('_', '-')} {s['path']}  （{s['reason']}）")
+    if args.cmd == "classify":
+        for e in classify(args.paths):
+            print(f"{e.kind:<10} {'・'.join(e.tasks):<8} {e.rel}{'  （' + e.reason + '）' if e.reason else ''}")
         return 0
+    if args.cmd == "intake":
+        settings = {k: getattr(args, k) for k in ("on_conflict", "max_age_days", "as_of") if getattr(args, k)}
+        confirm = None
+        if args.confirm:  # 「intake=..,B08=..,B56=..」形式（JSON も可）
+            if args.confirm.startswith("{"):
+                confirm = json.loads(args.confirm)
+            else:
+                confirm = dict(x.split("=", 1) for x in args.confirm.split(","))
+        try:
+            r = run_intake(runner, args.paths, "run" if args.run else "preview", settings, confirm)
+        except RunError as e:
+            print(f"[受付 {e.run_id}] エラー: {e.cause}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps(r, ensure_ascii=False, indent=2))
+            return 0
+        _print_intake(r)
+        return 0 if r["status"] in ("success", "review") else 1
     if args.cmd == "savings":
         from .savings import report
         print(report(args.record))

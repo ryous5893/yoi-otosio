@@ -7,7 +7,6 @@ import threading
 import unittest
 from http.server import ThreadingHTTPServer
 
-from fileflow.detect import detect
 from fileflow.tasks.b17_latest import parse_version
 from fileflow.tasks.b59_storage import parse_size
 from fileflow.web import make_handler
@@ -44,19 +43,6 @@ class HistoryTest(TempCase):
         self.assertEqual(["review", "review", "error"], [x["status"] for x in res["results"]])
         runs = self.runner.history.list_runs(3)
         self.assertEqual({res["batch_id"]}, {r["batch_id"] for r in runs})
-
-
-class DetectTest(TempCase):
-    def test_detect(self):
-        tasks = lambda p: {s["task"] for s in detect(str(p))}
-        self.assertIn("B51", tasks(SAMPLES / "B51/mails"))
-        self.assertIn("B56", tasks(SAMPLES / "B56/input"))
-        self.assertIn("B08", tasks(SAMPLES / "B08/input"))
-        self.assertIn("B55", tasks(SAMPLES / "B55/inspection.log"))
-        self.assertIn("B60", tasks(SAMPLES / "B60/backup.log"))
-        self.assertIn("B17", tasks(SAMPLES / "B17/ledger.csv"))
-        self.assertIn("B30", tasks(SAMPLES / "B30/shipments.csv"))
-        self.assertIn("B59", tasks(SAMPLES / "B59/monitor.csv"))
 
 
 class RuleTest(unittest.TestCase):
@@ -148,3 +134,15 @@ class SavingsTest(TempCase):
         self.assertIn("120（2回: 100, 140）", out)
         self.assertIn("| 5.0 |", out)
         self.assertIn("| B15 | 案件50行・現行0回/導入後0回 | 480 | 未計測 | 未計測 | — |", out)
+
+
+class IntakeWebTest(WebTest):
+    def test_intake_api(self):
+        st, data = self.req("POST", "/api/intake", {"paths": [str(SAMPLES / "受付サンプル/受付フォルダ")], "mode": "preview"})
+        self.assertEqual(200, st)
+        r = json.loads(data)
+        self.assertEqual(9, len(r["jobs"]))
+        st, data = self.req("GET", f"/api/intake/{r['run_id']}")
+        self.assertEqual(9, len(json.loads(data)["jobs"]))
+        st, data = self.req("GET", "/api/history")
+        self.assertEqual(["INTAKE"], [x["task"] for x in json.loads(data)["runs"]])

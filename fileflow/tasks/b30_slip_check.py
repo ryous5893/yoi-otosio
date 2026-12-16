@@ -22,7 +22,9 @@ def digits_only(s: str) -> str:
     return re.sub(r"\D", "", nfkc(s))
 
 
-def list_slips(path: str) -> list[str]:
+def list_slips(path) -> list[str]:
+    if isinstance(path, (list, tuple)):  # 受付で振り分けられたファイルの一覧
+        return sorted(Path(v).name for v in path)
     p = Path(path)
     if p.is_dir():
         return sorted(f.name for f in p.iterdir() if f.is_file() and f.suffix.lower() in SLIP_EXTS)
@@ -82,9 +84,10 @@ class SlipAttachmentTask(Task):
             seen_ids.add(x["id"])
             if x["tracking"] and len(by_tracking.get(x["tracking"], [])) > 1:
                 notes.append("送り状番号がレコード内で重複")
-            correct = [p for p in parsed if p["sid"] == x["id"] and x["tracking"] and p["tracking"] == x["tracking"]]
+            # 出荷番号のない伝票（例: B56 で「日付_業者_送り状番号」に整理済み）は送り状番号だけで照合する
+            correct = [p for p in parsed if x["tracking"] and p["tracking"] == x["tracking"] and p["sid"] in (x["id"], "")]
             wrong_track = [p for p in parsed if p["sid"] == x["id"] and p not in correct]
-            wrong_id = [p for p in parsed if x["tracking"] and p["tracking"] == x["tracking"] and p["sid"] != x["id"]]
+            wrong_id = [p for p in parsed if x["tracking"] and p["tracking"] == x["tracking"] and p["sid"] not in (x["id"], "")]
             for p in correct:
                 p["used"] = True
                 p["state"] = p["state"] or "対応済"

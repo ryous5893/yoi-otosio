@@ -1,5 +1,5 @@
 Content-Type: multipart/alternative;
- boundary="===============6054428722553508397=="
+ boundary="===============5393377585008191635=="
 MIME-Version: 1.0
 Subject: =?utf-8?b?44GU5rOo5paH77yISFRNTOS9teeUqO+8iQ==?=
 From: order07@example.com
@@ -7,7 +7,7 @@ To: orders@example.jp
 Date: Tue, 15 Dec 2026 10:00:00 +0900
 Message-ID: <sample-07@example.com>
 
---===============6054428722553508397==
+--===============5393377585008191635==
 Content-Type: text/plain; charset="utf-8"
 MIME-Version: 1.0
 Content-Transfer-Encoding: base64
@@ -18,7 +18,7 @@ larlj7c6IE9SRC0xMDA3CuOBlOazqOaWh+iAhTog5p6256m654mp55SjCgrjgJDjgZTms6jmlofl
 hoXlrrnjgJEKRy03MDAg5bCB562SIOmVtzMgeCAyMDAgQCA4Cgrjgojjgo3jgZfjgY/jgYrpoZjj
 gYTjgYTjgZ/jgZfjgb7jgZnjgIIK
 
---===============6054428722553508397==
+--===============5393377585008191635==
 Content-Type: text/html; charset="utf-8"
 MIME-Version: 1.0
 Content-Transfer-Encoding: base64
@@ -26,4 +26,4 @@ Content-Transfer-Encoding: base64
 PHA+5rOo5paH55Wq5Y+3OiBPUkQtMTAwNzwvcD48dGFibGU+PHRyPjx0ZD5HLTcwMDwvdGQ+PHRk
 PuWwgeetkiDplbczPC90ZD48dGQ+MjAwPC90ZD48dGQ+ODwvdGQ+PC90cj48L3RhYmxlPg==
 
---===============6054428722553508397==--
+--===============5393377585008191635==--

@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from ..util import col, fmt_dt, nfkc, parse_datetime, read_csv, read_text
+from ..util import col, expand_inputs, fmt_dt, nfkc, parse_datetime, read_csv, read_text
 from .base import ERROR, OK, WARN, Item, Param, Result, Table, Task
 
 DEFAULT_CODES = {"D01": "傷", "D02": "汚れ", "D03": "寸法不良", "D04": "欠け", "D05": "異物混入", "D06": "印字不良"}
@@ -38,8 +38,7 @@ class InspectionLogTask(Task):
 
     def analyze(self, params: dict) -> Result:
         codes = load_codes(params.get("codes"))
-        src = Path(params["log"])
-        files = sorted(p for p in src.iterdir() if p.is_file() and p.suffix.lower() in LOG_EXTS) if src.is_dir() else [src]
+        files = expand_inputs(params["log"], LOG_EXTS)
         detail, invalid, items = [], [], []
         seen: dict[tuple, str] = {}
         stats = Counter()

@@ -481,7 +481,45 @@ def gen_b60():
     write_csv(d / "expected.csv", ["対象ID", "期待判定"], [[t, exp[t]] for t in ids])
 
 
+# ---------------------------------------------------------------- 受付（9業務の入力を1つのフォルダに混在）
+def gen_intake():
+    """ある日に届いたメール・書類・伝票・データを1つの受付フォルダにまとめたサンプル。
+    アプリは中身を見て振り分ける。正解（受付サンプル_expected.csv）は各業務サンプルの意図から作る。"""
+    d = fresh("受付サンプル")
+    box = d / "受付フォルダ"
+    expected = []
+
+    def put(src: Path, sub: str, kind: str):
+        dst = box / sub / src.relative_to(src.parents[0] if src.is_file() else src)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+        expected.append([str(Path("受付フォルダ") / sub / src.name).replace("\\", "/"), kind])
+
+    for f in sorted((ROOT / "B51" / "mails").iterdir()):
+        put(f, "メール", "注文メール")
+    b08 = {r[0]: r[1] for r in csv.reader(open(ROOT / "B08" / "expected.csv", encoding="utf-8-sig")) if r[0] != "元のファイル名"}
+    for name in b08:
+        kind = "一時ファイル" if name in ("Thumbs.db", "~$見積書_A商事.xlsx") else \
+            "未分類" if name in ("memo.txt", "打合せメモ_A商事_20261212.pdf") else "書類"
+        put(ROOT / "B08" / "input" / name, "書類", kind)
+    for f in sorted((ROOT / "B30" / "slips").iterdir()):
+        put(f, "配送伝票", "未分類" if f.name == "scan_0001.pdf" else "照合用の配送伝票")
+    b56 = [r[0] for r in csv.reader(open(ROOT / "B56" / "expected.csv", encoding="utf-8-sig")) if r[0] != "元のファイル名"]
+    for name in b56:
+        kind = "未分類" if name in ("伝票_20261206_555566667777.pdf", "福山_20261206_111122223333.pdf", "readme.txt") else "配送伝票"
+        put(ROOT / "B56" / "input" / name, "配送伝票", kind)
+    existing = ROOT / "B56" / "input" / "佐川急便" / "20261209_佐川急便_123456789015.pdf"
+    (box / "配送伝票" / "佐川急便").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(existing, box / "配送伝票" / "佐川急便" / existing.name)
+    expected.append(["受付フォルダ/配送伝票/佐川急便/" + existing.name, "配送伝票"])
+    for src, kind in [("B15/projects.csv", "案件一覧"), ("B15/submitted.csv", "提出物一覧"), ("B17/ledger.csv", "版管理台帳"),
+                      ("B30/shipments.csv", "配送レコード"), ("B55/inspection.log", "検品ログ"), ("B59/terminals.csv", "端末一覧"),
+                      ("B59/monitor.csv", "監視データ"), ("B60/targets.csv", "バックアップ対象一覧"), ("B60/backup.log", "バックアップログ")]:
+        put(ROOT / src, "データ", kind)
+    write_csv(d / "受付サンプル_expected.csv", ["ファイル", "期待する種類"], expected)
+
+
 if __name__ == "__main__":
-    for g in (gen_b08, gen_b56, gen_b15, gen_b17, gen_b30, gen_b51, gen_b55, gen_b59, gen_b60):
+    for g in (gen_b08, gen_b56, gen_b15, gen_b17, gen_b30, gen_b51, gen_b55, gen_b59, gen_b60, gen_intake):
         g()
         print("generated", g.__name__[4:].upper())

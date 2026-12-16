@@ -6,97 +6,145 @@
 <title>ファイル受付・処理</title>
 <style>
   :root {
-    --bg: #f6f7f9; --panel: #fff; --ink: #1d232b; --muted: #5f6b7a; --line: #dde2e8;
-    --accent: #2457c5; --ok: #1d7a46; --warn: #a35d00; --err: #b3261e; --skip: #6b7280;
-    --ok-bg: #e7f5ec; --warn-bg: #fff3df; --err-bg: #fde8e6; --skip-bg: #eef0f3;
+    --bg: #f5f6f8; --panel: #fff; --ink: #1d232b; --muted: #5f6b7a; --line: #dde2e8; --soft: #eef0f3;
+    --accent: #2457c5; --accent-bg: #e8eefb; --ok: #1d7a46; --warn: #a35d00; --err: #b3261e; --skip: #6b7280;
+    --ok-bg: #e7f5ec; --warn-bg: #fff3df; --err-bg: #fde8e6;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 14px/1.55 "Yu Gothic UI", "Hiragino Sans", "Meiryo", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
-  header { display: flex; align-items: baseline; gap: 16px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
-  header h1 { font-size: 17px; margin: 0; }
-  header .home { color: var(--muted); font-size: 12px; }
-  .layout { display: grid; grid-template-columns: 250px 1fr 330px; gap: 16px; padding: 16px 20px; align-items: start; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
-  .panel h2 { font-size: 13px; margin: 0 0 10px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
-  nav button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 7px 9px; border-radius: 6px; cursor: pointer; font: inherit; color: inherit; }
-  nav button:hover { background: var(--skip-bg); }
-  nav button.active { background: #e6edfb; color: var(--accent); font-weight: 600; }
-  nav .id { display: inline-block; width: 36px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  nav button.active .id { color: var(--accent); }
-  .intake { margin-top: 14px; }
-  .intake input { width: 100%; }
-  .sugg button { display: block; width: 100%; text-align: left; margin-top: 6px; font-size: 12px; }
-  h3 { margin: 0 0 4px; font-size: 18px; }
-  .desc { color: var(--muted); margin: 0 0 12px; }
-  .formats { font-size: 12px; background: var(--skip-bg); border-radius: 6px; padding: 8px 10px; margin-bottom: 14px; }
-  form .row { display: grid; grid-template-columns: 190px 1fr; gap: 10px; align-items: center; margin-bottom: 8px; }
-  form label { font-weight: 600; }
-  form label small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
-  input, select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; width: 100%; }
-  .actions { display: flex; gap: 8px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
-  button.btn { font: inherit; padding: 7px 16px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
-  button.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  button.btn:disabled { opacity: .45; cursor: not-allowed; }
-  .hint { color: var(--muted); font-size: 12px; }
+  header { display: flex; align-items: center; gap: 22px; padding: 0 20px; height: 52px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 16px; margin: 0; }
+  header nav { display: flex; gap: 2px; height: 100%; }
+  header nav button { border: 0; background: none; font: inherit; padding: 0 14px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; }
+  header nav button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  header .home { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; padding: 16px 20px 90px; align-items: start; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 14px; }
+  .panel > h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .step { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; }
+  .muted { color: var(--muted); } .small { font-size: 12px; }
+  textarea, input, select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; width: 100%; }
+  textarea { min-height: 64px; resize: vertical; font-family: Consolas, "Yu Gothic UI", monospace; font-size: 13px; }
+  details { margin-top: 10px; } summary { cursor: pointer; color: var(--muted); }
+  .settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 14px; margin-top: 10px; }
+  .settings label { font-size: 12px; color: var(--muted); display: block; }
+  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  .btn { font: inherit; padding: 7px 16px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
   .error { color: var(--err); background: var(--err-bg); padding: 8px 10px; border-radius: 6px; margin-top: 10px; white-space: pre-wrap; }
-  .result { margin-top: 16px; }
-  .banner { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; }
-  .banner.success { background: var(--ok-bg); } .banner.review { background: var(--warn-bg); }
-  .banner.partial, .banner.error { background: var(--err-bg); }
+  .banner { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; border: 1px solid var(--line); }
+  .banner.success { background: var(--ok-bg); } .banner.review { background: var(--warn-bg); } .banner.partial, .banner.error { background: var(--err-bg); }
   .banner b { font-size: 15px; }
-  .summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-bottom: 12px; }
-  .kv { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
-  .kv .k { color: var(--muted); font-size: 11px; } .kv .v { font-weight: 600; font-variant-numeric: tabular-nums; word-break: break-all; }
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 8px; flex-wrap: wrap; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .kpi .k { font-size: 12px; color: var(--muted); } .kpi .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kpi.warn .v { color: var(--warn); } .kpi.err .v { color: var(--err); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip { font-size: 12px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+  .chip .n { color: var(--muted); margin-left: 4px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; background: #fff; }
+  .card:hover { border-color: #b8c3d6; } .card.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .card .t { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .card .id { color: var(--muted); font-size: 12px; margin-right: 4px; }
+  .card .name { font-weight: 600; }
+  .card .m { margin-top: 6px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 10px; }
+  .card .m b { color: var(--ink); font-variant-numeric: tabular-nums; } .card .m .w b { color: var(--warn); }
+  .detail { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 12px; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 8px 0; flex-wrap: wrap; }
   .tabs button { border: 0; background: none; padding: 6px 10px; cursor: pointer; font: inherit; border-bottom: 2px solid transparent; color: var(--muted); }
   .tabs button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-  .filters { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-  .chip { font-size: 12px; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
-  .chip.on { border-color: var(--accent); color: var(--accent); background: #eef3fd; }
-  .tablewrap { max-height: 480px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .tablewrap { max-height: 440px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
   table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
   th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-  th { position: sticky; top: 0; background: #f0f2f5; font-weight: 600; white-space: nowrap; }
-  td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .lv { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 99px; white-space: nowrap; }
-  .lv.ok { background: var(--ok-bg); color: var(--ok); } .lv.warn { background: var(--warn-bg); color: var(--warn); }
-  .lv.error { background: var(--err-bg); color: var(--err); } .lv.skip { background: var(--skip-bg); color: var(--skip); }
-  .outputs a { display: inline-block; margin: 0 10px 4px 0; font-size: 12px; color: var(--accent); }
-  .hist { max-height: calc(100vh - 140px); overflow: auto; }
-  .hist .run { padding: 7px 8px; border-radius: 6px; cursor: pointer; border-bottom: 1px solid var(--line); }
-  .hist .run:hover { background: var(--skip-bg); }
+  th { position: sticky; top: 0; background: #f0f2f5; font-weight: 600; white-space: nowrap; z-index: 1; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; } td.nowrap { white-space: nowrap; }
+  .lv { display: inline-block; font-size: 11px; padding: 0 8px; border-radius: 99px; white-space: nowrap; }
+  .lv.ok, .lv.success { background: var(--ok-bg); color: var(--ok); } .lv.warn, .lv.review { background: var(--warn-bg); color: var(--warn); }
+  .lv.error, .lv.partial { background: var(--err-bg); color: var(--err); } .lv.skip, .lv.running { background: var(--soft); color: var(--skip); }
+  .links a { display: inline-block; margin: 2px 12px 2px 0; font-size: 12px; color: var(--accent); }
+  .actionbar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 20px; display: none; gap: 14px; align-items: center; z-index: 6; }
+  .actionbar.show { display: flex; }
+  .hist { max-height: calc(100vh - 120px); overflow: auto; }
+  .hist .run { padding: 8px; border-radius: 6px; cursor: pointer; border-bottom: 1px solid var(--line); }
+  .hist .run:hover { background: var(--soft); }
   .hist .meta { color: var(--muted); font-size: 11px; }
   .empty { color: var(--muted); padding: 10px 0; }
+  form .row { display: grid; grid-template-columns: 200px 1fr; gap: 10px; align-items: center; margin-bottom: 8px; }
+  form label { font-weight: 600; } form label small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+  .tasklist { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .hidden { display: none !important; }
   @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<header><h1>ファイル受付・処理</h1><span class="home" id="home"></span></header>
+<header>
+  <h1>ファイル受付・処理</h1>
+  <nav><button data-view="intake" class="active">受付</button><button data-view="single">業務を指定して実行</button></nav>
+  <span class="home" id="home"></span>
+</header>
+
 <div class="layout">
-  <aside class="panel">
-    <h2>業務</h2>
-    <nav id="nav"></nav>
-    <div class="intake">
-      <h2>取り込み（形式から処理を推定）</h2>
-      <input id="detectPath" placeholder="ファイルまたはフォルダのパス">
-      <div class="actions"><button class="btn" id="detectBtn">形式を判定</button></div>
-      <div class="sugg" id="sugg"></div>
-    </div>
-  </aside>
+  <main>
+    <!-- ======================= 受付 ======================= -->
+    <section id="view-intake">
+      <div class="panel">
+        <h2><span class="step">1</span>取り込む</h2>
+        <div class="muted small">受付フォルダ（メール .eml・書類・配送伝票・CSV・ログが混ざっていて構いません）を指定してください。複数ある場合は1行に1つ書きます。中身を見て、9業務の処理へ自動で振り分けます。</div>
+        <textarea id="paths" placeholder="例: C:\受付\2026-12-16"></textarea>
+        <details>
+          <summary>設定（判定の閾値・同名の扱い）</summary>
+          <div class="settings">
+            <div><label>同名ファイルの扱い（B08・B56）</label><select data-s="on_conflict"><option value="skip">動かさずに衝突として表示</option><option value="suffix">末尾に _2, _3 を付けて改名</option></select></div>
+            <div><label>空き容量 注意（空き率%未満・B59）</label><input data-s="warn_pct" placeholder="20"></div>
+            <div><label>空き容量 危険（空き率%未満・B59）</label><input data-s="crit_pct" placeholder="10"></div>
+            <div><label>空き容量 危険（空きGB未満・B59）</label><input data-s="crit_gb" placeholder="5"></div>
+            <div><label>取得遅延とみなす時間（B59）</label><input data-s="stale_hours" placeholder="24"></div>
+            <div><label>バックアップ許容日数（B60）</label><input data-s="max_age_days" placeholder="1"></div>
+            <div><label>基準日時（B59・B60）</label><input data-s="as_of" placeholder="省略時はデータ内の最新日時"></div>
+          </div>
+        </details>
+        <div class="actions">
+          <button class="btn primary" id="previewBtn">取り込んでプレビュー</button>
+          <span class="muted small">プレビューではファイルを変更せず、結果も保存しません。</span>
+        </div>
+        <div id="intakeMsg"></div>
+      </div>
+      <div id="intakeResult"></div>
+    </section>
 
-  <main class="panel" id="main"><div class="empty">左の一覧から業務を選んでください。</div></main>
+    <!-- ======================= 業務を指定して実行 ======================= -->
+    <section id="view-single" class="hidden">
+      <div class="panel">
+        <h2>業務を指定して実行</h2>
+        <div class="muted small" style="margin-bottom:10px">1つの業務だけを実行します（業務別の時間計測や、入力を個別に指定したいとき用）。普段は「受付」から実行してください。</div>
+        <div class="tasklist" id="tasklist"></div>
+        <div id="singleForm"></div>
+      </div>
+      <div id="singleResult"></div>
+    </section>
+  </main>
 
   <aside class="panel">
-    <h2>実行履歴 <button class="chip" id="reloadHist" style="float:right">更新</button></h2>
+    <h2>実行履歴 <button class="chip" id="reloadHist" style="margin-left:auto">更新</button></h2>
     <div class="hist" id="hist"></div>
   </aside>
 </div>
 
+<div class="actionbar" id="actionbar">
+  <button class="btn primary" id="runBtn">確定して実行</button>
+  <span id="actionText" class="small"></span>
+</div>
+
 <script>
-const S = { tasks: [], labels: {}, current: null, last: null, filter: new Set(["warn", "error"]), tab: "items" };
-const $ = (sel, el = document) => el.querySelector(sel);
+const S = { tasks: [], labels: {}, intake: null, filterKind: null, filterTask: null, filterLevel: new Set(["warn", "error"]),
+            selJob: null, jobTab: "items", single: null, singleRes: null, singleTab: "items", singleFilter: new Set(["warn", "error"]) };
+const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const LV = { ok: "正常", warn: "要確認", error: "異常", skip: "対象外" };
+const taskName = id => id === "INTAKE" ? "受付" : ((S.tasks.find(t => t.id === id) || {}).name || id);
 
 async function api(path, body) {
   const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
@@ -106,133 +154,260 @@ async function api(path, body) {
   return data;
 }
 
+function show(view) {
+  document.querySelectorAll("header nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  $("#view-intake").classList.toggle("hidden", view !== "intake");
+  $("#view-single").classList.toggle("hidden", view !== "single");
+  $("#actionbar").classList.toggle("show", view === "intake" && !!S.intake && S.intake.mode === "preview" && !S.intake.from_history);
+}
+
 async function init() {
   const d = await api("/api/tasks");
   S.tasks = d.tasks; S.labels = d.status_labels;
   $("#home").textContent = "履歴・出力の保存先: " + d.home;
-  $("#nav").innerHTML = S.tasks.map(t => `<button data-id="${t.id}"><span class="id">${t.id}</span>${esc(t.name)}</button>`).join("");
-  $("#nav").onclick = e => { const b = e.target.closest("button"); if (b) selectTask(b.dataset.id); };
-  $("#detectBtn").onclick = runDetect;
+  document.querySelectorAll("header nav button").forEach(b => b.onclick = () => show(b.dataset.view));
+  $("#previewBtn").onclick = () => intake("preview");
+  $("#runBtn").onclick = () => intake("run");
   $("#reloadHist").onclick = loadHistory;
+  const saved = JSON.parse(localStorage.getItem("intake") || "{}");
+  $("#paths").value = saved.paths || "";
+  document.querySelectorAll("[data-s]").forEach(el => { if (saved.settings && saved.settings[el.dataset.s] != null) el.value = saved.settings[el.dataset.s]; });
+  $("#paths").oninput = () => invalidate();
+  document.querySelectorAll("[data-s]").forEach(el => el.oninput = el.onchange = () => invalidate());
+  $("#tasklist").innerHTML = S.tasks.map(t => `<button class="chip" data-id="${t.id}">${t.id} ${esc(t.name)}</button>`).join("");
+  $("#tasklist").onclick = e => { const b = e.target.closest("button"); if (b) selectTask(b.dataset.id); };
   loadHistory();
 }
 
-function selectTask(id, prefill = {}) {
-  S.current = S.tasks.find(t => t.id === id); S.last = null;
-  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.id === id));
-  const t = S.current;
-  const saved = JSON.parse(localStorage.getItem("params:" + id) || "{}");
-  const rows = t.params.map(p => {
-    const v = prefill[p.name] ?? saved[p.name] ?? p.default ?? "";
-    const ctl = p.choices
-      ? `<select name="${p.name}">${p.choices.map(c => `<option ${c == v ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`
-      : `<input name="${p.name}" value="${esc(v)}" placeholder="${p.kind === "dir" ? "フォルダのパス" : p.kind === "file" ? "ファイルのパス" : p.kind === "path" ? "ファイルまたはフォルダのパス" : ""}">`;
-    return `<div class="row"><label>${esc(p.label)}${p.required ? "" : "（任意）"}<small>${esc(p.help)}</small></label>${ctl}</div>`;
-  }).join("");
-  $("#main").innerHTML = `
-    <h3>${t.id} ${esc(t.name)}</h3>
-    <p class="desc">${esc(t.description)}　処理単位: ${esc(t.unit)}</p>
-    <div class="formats"><b>入力形式</b>　${esc(t.input_formats)}</div>
-    <form id="form" onsubmit="return false">${rows}
-      <div class="actions">
-        <button class="btn" id="previewBtn">プレビュー</button>
-        <button class="btn primary" id="runBtn" ${t.changes_files ? "disabled" : ""}>${t.changes_files ? "確認して実行" : "実行して保存"}</button>
-        <span class="hint" id="hint">${t.changes_files ? "ファイルを移動・改名します。プレビューで内容を確認してから実行できます。既存ファイルは上書きしません。" : "プレビューは保存しません。実行すると結果CSVを出力フォルダに保存します。"}</span>
-      </div>
-    </form>
-    <div id="msg"></div><div class="result" id="result"></div>`;
-  $("#previewBtn").onclick = () => execute("preview");
-  $("#runBtn").onclick = () => execute("run");
-  $("#form").oninput = () => { if (S.current.changes_files) { $("#runBtn").disabled = true; S.last = null; } };
+/* ---------------------------------------------------------------- 受付 */
+function intakeInput() {
+  const paths = $("#paths").value.split(/\r?\n/).map(s => s.trim().replace(/^"(.*)"$/, "$1")).filter(Boolean);
+  const settings = {};
+  document.querySelectorAll("[data-s]").forEach(el => { if (el.value.trim() !== "") settings[el.dataset.s] = el.value.trim(); });
+  localStorage.setItem("intake", JSON.stringify({ paths: $("#paths").value, settings }));
+  return { paths, settings };
+}
+function invalidate() {
+  if (S.intake && S.intake.mode === "preview" && !S.intake.from_history) { S.intake.stale = true; renderActionbar(); }
 }
 
-function formParams() {
-  const p = {};
-  new FormData($("#form")).forEach((v, k) => { if (String(v).trim() !== "") p[k] = String(v).trim().replace(/^"(.*)"$/, "$1"); });
-  localStorage.setItem("params:" + S.current.id, JSON.stringify(p));
-  return p;
-}
-
-async function execute(mode) {
-  const t = S.current;
-  const body = { task: t.id, mode, params: formParams() };
-  if (mode === "run" && t.changes_files) {
-    if (!S.last || !S.last.fingerprint) return;
-    const s = S.last.summary;
-    if (!confirm(`${s["改名予定"] || 0} 件を改名・移動します。衝突 ${s["衝突"] || 0} 件・対象外 ${s["対象外"] || 0} 件は動かしません。実行しますか？`)) return;
-    body.fingerprint = S.last.fingerprint;
+async function intake(mode) {
+  const body = { ...intakeInput(), mode };
+  if (mode === "run") {
+    const r = S.intake;
+    if (!r || r.stale) return;
+    const renames = r.jobs.filter(j => j.summary && j.summary["改名予定"]).reduce((a, j) => a + j.summary["改名予定"], 0);
+    if (!confirm(`次の内容で確定します。\n\n・改名・移動: ${renames} 件（衝突・対象外のファイルは動かしません。既存ファイルは上書きしません）\n・${r.jobs.length} 業務の結果を1つの出力フォルダに保存\n\n実行しますか？`)) return;
+    body.confirm = r.fingerprints;
   }
-  $("#msg").innerHTML = ""; $("#previewBtn").disabled = $("#runBtn").disabled = true;
+  $("#intakeMsg").innerHTML = `<div class="muted small" style="margin-top:8px">${mode === "run" ? "実行中…" : "読み込み中…"}</div>`;
+  $("#previewBtn").disabled = $("#runBtn").disabled = true;
   try {
-    const r = await api("/api/execute", body);
-    S.last = r; S.tab = "items";
-    renderResult(r);
-    if (t.changes_files) $("#runBtn").disabled = !(mode === "preview" && r.summary["改名予定"] > 0);
-    else $("#runBtn").disabled = false;
+    const r = await api("/api/intake", body);
+    S.intake = r; S.filterKind = null; S.filterTask = null; S.selJob = null;
+    $("#intakeMsg").innerHTML = "";
+    renderIntake();
   } catch (e) {
-    $("#msg").innerHTML = `<div class="error">${esc(e.message)}${e.data && e.data.run_id ? `（履歴 run ${e.data.run_id} に記録しました）` : ""}</div>`;
-    $("#runBtn").disabled = !!t.changes_files;
-  } finally { $("#previewBtn").disabled = false; loadHistory(); }
+    $("#intakeMsg").innerHTML = `<div class="error">${esc(e.message)}${e.data && e.data.run_id ? `（履歴 ${e.data.run_id} に記録しました）` : ""}</div>`;
+  } finally { $("#previewBtn").disabled = false; renderActionbar(); loadHistory(); }
 }
 
-function renderResult(r, target = $("#result")) {
-  const summary = Object.entries(r.summary || {}).filter(([k, v]) => k !== "traceback" && !(Array.isArray(v) && !v.length))
-    .map(([k, v]) => `<div class="kv"><div class="k">${esc(k)}</div><div class="v">${esc(typeof v === "object" ? JSON.stringify(v) : v)}</div></div>`).join("");
-  const tabs = [["items", `明細 (${r.items.length})`], ...(r.tables || []).map((t, i) => ["t" + i, `${t.name} (${t.rows.length})`])];
-  const outputs = (r.outputs || []).filter(p => /\.(csv|json)$/i.test(p))
-    .map(p => `<a href="/api/output?run=${r.run_id}&path=${encodeURIComponent(p)}">${esc(p.split(/[\\/]/).pop())}</a>`).join("");
-  target.innerHTML = `
-    <div class="banner ${r.status}"><b>${esc(r.status_label || S.labels[r.status] || r.status)}</b>
-      <span>run ${r.run_id}・${r.mode === "preview" ? "プレビュー（未保存・未変更）" : "実行"}・${r.elapsed_sec ?? "-"} 秒</span>
-      ${r.output_dir ? `<button class="btn" data-open="${r.run_id}">出力フォルダを開く</button>` : ""}</div>
-    ${r.error ? `<div class="error">${esc(r.error)}</div>` : ""}
-    <div class="summary">${summary}</div>
-    ${outputs ? `<div class="outputs"><b>出力:</b> ${outputs}</div>` : ""}
-    <div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "active" : ""}">${esc(l)}</button>`).join("")}</div>
-    <div class="tabbody"></div>`;
-  target.querySelector(".tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.tab = b.dataset.tab; renderResult(r, target); };
-  const ob = target.querySelector("[data-open]");
-  if (ob) ob.onclick = () => api("/api/open", { run_id: r.run_id }).catch(e => alert(e.message));
-  const body = target.querySelector(".tabbody");
-  if (S.tab === "items") {
-    const counts = {}; r.items.forEach(i => counts[i.level] = (counts[i.level] || 0) + 1);
-    body.innerHTML = `<div class="filters">${["error", "warn", "ok", "skip"].map(l => `<button class="chip ${S.filter.has(l) ? "on" : ""}" data-l="${l}">${LV[l]} ${counts[l] || 0}</button>`).join("")}</div>
+function renderActionbar() {
+  const r = S.intake;
+  const on = !!r && r.mode === "preview" && !r.from_history && !$("#view-intake").classList.contains("hidden");
+  $("#actionbar").classList.toggle("show", on);
+  if (!on) return;
+  const renames = r.jobs.reduce((a, j) => a + ((j.summary || {})["改名予定"] || 0), 0);
+  $("#runBtn").disabled = !!r.stale;
+  $("#actionText").innerHTML = r.stale
+    ? `<span style="color:var(--err)">入力または設定が変わりました。もう一度「取り込んでプレビュー」を押してください。</span>`
+    : `改名・移動 <b>${renames}</b> 件と、${r.jobs.length} 業務の結果保存を行います。要確認 <b>${r.review.length}</b> 件は上の一覧で確認できます。既存ファイルは上書きしません。`;
+}
+
+function keyMetrics(job) {
+  const s = job.summary || {};
+  const skip = new Set(["業務", "照合値", "対象フォルダ", "出力先フォルダ", "命名規則", "閾値", "基準日時", "基準日", "欠落ファイル", "traceback", "不良種別別",
+                        "確認_実行前ファイル数", "確認_実行後ファイル数", "サイズ不一致"]);
+  const okKeys = new Set(["添付済", "充足", "採用", "正常", "台帳登録の注文数", "OK行", "変更なし", "完了", "改名予定"]);
+  return Object.entries(s).filter(([k, v]) => !skip.has(k) && typeof v === "number").map(([k, v]) => ({ k, v, w: v > 0 && !okKeys.has(k) && !/数|行数$|合計/.test(k) }));
+}
+
+function renderIntake() {
+  const r = S.intake, s = r.summary || {};
+  const renames = r.jobs.reduce((a, j) => a + ((j.summary || {})["改名予定"] || (j.summary || {})["完了"] || 0), 0);
+  const outLinks = (r.outputs || []).filter(p => /\.(csv|json)$/i.test(p)).map(p => `<a href="/api/output?run=${r.run_id}&path=${encodeURIComponent(p)}">${esc(p.split(/[\\/]/).pop())}</a>`).join("");
+  const kinds = {}; r.files.forEach(f => kinds[f.kind] = (kinds[f.kind] || 0) + 1);
+  const files = r.files.filter(f => !S.filterKind || f.kind === S.filterKind);
+  const tasksInReview = [...new Set(r.review.map(x => x.task))];
+  const review = r.review.filter(x => (!S.filterTask || x.task === S.filterTask) && S.filterLevel.has(x.level));
+  const lvCount = {}; r.review.filter(x => !S.filterTask || x.task === S.filterTask).forEach(x => lvCount[x.level] = (lvCount[x.level] || 0) + 1);
+  $("#intakeResult").innerHTML = `
+    <div class="banner ${r.status}">
+      <b>${esc(r.status_label)}</b>
+      <span>受付 ${r.run_id}・${r.from_history ? esc((r.started_at || "").replace("T", " ")) + "・履歴から表示" : ""}${r.mode === "preview" ? "プレビュー（何も変更していません）" : "実行しました"}・${r.elapsed_sec ?? "-"} 秒</span>
+      ${r.output_dir ? `<button class="btn" id="openOut">出力フォルダを開く</button><span class="small muted">${esc(r.output_dir)}</span>` : ""}
+      ${r.error ? `<span class="error">${esc(r.error)}</span>` : ""}
+    </div>
+    ${outLinks ? `<div class="panel links"><b>受付のまとめ:</b> ${outLinks}</div>` : ""}
+    <div class="kpis">
+      <div class="kpi"><div class="k">取り込んだファイル</div><div class="v">${s["取り込んだファイル数"] ?? r.files.length}</div></div>
+      <div class="kpi"><div class="k">振り分け済み</div><div class="v">${s["振り分け済み"] ?? "-"}</div></div>
+      <div class="kpi ${s["未分類"] ? "warn" : ""}"><div class="k">未分類（動かさない）</div><div class="v">${s["未分類"] ?? 0}</div></div>
+      <div class="kpi"><div class="k">実行した業務</div><div class="v">${r.jobs.length}</div></div>
+      <div class="kpi"><div class="k">${r.mode === "preview" ? "改名・移動の予定" : "改名・移動した"}</div><div class="v">${renames}</div></div>
+      <div class="kpi ${r.review.length ? "warn" : ""}"><div class="k">要確認</div><div class="v">${r.review.length}</div></div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="step">2</span>振り分け結果</h2>
+      <div class="chips" id="kindChips"><button class="chip ${!S.filterKind ? "on" : ""}" data-k="">すべて<span class="n">${r.files.length}</span></button>
+        ${Object.entries(kinds).map(([k, n]) => `<button class="chip ${S.filterKind === k ? "on" : ""}" data-k="${esc(k)}">${esc(k)}<span class="n">${n}</span></button>`).join("")}</div>
+      <div class="tablewrap" style="max-height:280px"><table><thead><tr><th>ファイル</th><th>種類</th><th>処理する業務</th><th>備考</th></tr></thead><tbody>
+        ${files.map(f => `<tr><td>${esc(f.rel)}</td><td class="nowrap"><span class="lv ${f.kind === "未分類" ? "warn" : f.kind === "一時ファイル" ? "skip" : "ok"}">${esc(f.kind)}</span></td><td class="nowrap">${f.tasks.map(t => `${t} ${esc(taskName(t))}`).join("<br>")}</td><td>${esc(f.reason)}</td></tr>`).join("")}
+      </tbody></table></div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="step">3</span>業務ごとの結果 <span class="muted small" style="font-weight:400">カードを押すと詳細を表示</span></h2>
+      <div class="cards" id="cards">${r.jobs.map(j => {
+        const m = keyMetrics(j).slice(0, 6);
+        return `<div class="card ${S.selJob === j.task ? "sel" : ""}" data-task="${j.task}">
+          <div class="t"><span><span class="id">${j.task}</span><span class="name">${esc(j.name)}</span></span><span class="lv ${j.status}">${esc(j.status_label)}</span></div>
+          <div class="m">${j.error ? `<span style="color:var(--err)">${esc(j.error)}</span>` : m.map(x => `<span class="${x.w ? "w" : ""}">${esc(x.k)} <b>${x.v}</b></span>`).join("")}</div></div>`; }).join("") || `<div class="empty">実行できる業務がありませんでした</div>`}
+      </div>
+      <div id="jobDetail"></div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="step">4</span>要確認一覧 <span class="muted small" style="font-weight:400">全業務の要確認をまとめて表示</span></h2>
+      <div class="chips" id="taskChips"><button class="chip ${!S.filterTask ? "on" : ""}" data-t="">すべての業務<span class="n">${r.review.length}</span></button>
+        ${tasksInReview.map(t => `<button class="chip ${S.filterTask === t ? "on" : ""}" data-t="${t}">${t === "受付" ? "受付・振り分け" : t + " " + esc(taskName(t))}<span class="n">${r.review.filter(x => x.task === t).length}</span></button>`).join("")}</div>
+      <div class="chips" id="levelChips">${["error", "warn"].map(l => `<button class="chip ${S.filterLevel.has(l) ? "on" : ""}" data-l="${l}">${LV[l]}<span class="n">${lvCount[l] || 0}</span></button>`).join("")}</div>
+      <div class="tablewrap"><table><thead><tr><th>業務</th><th>区分</th><th>状態</th><th>入力元</th><th>出力先・対象</th><th>内容</th></tr></thead><tbody>
+        ${review.map(x => `<tr><td class="nowrap">${esc(x.task)}</td><td><span class="lv ${x.level}">${LV[x.level] || x.level}</span></td><td class="nowrap">${esc(x.status)}</td><td>${esc(x.source)}</td><td>${esc(x.target)}</td><td>${esc(x.message)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">該当なし</td></tr>`}
+      </tbody></table></div>
+    </div>`;
+  const ob = $("#openOut"); if (ob) ob.onclick = () => api("/api/open", { run_id: r.run_id }).catch(e => alert(e.message));
+  $("#kindChips").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.filterKind = b.dataset.k || null; renderIntake(); };
+  $("#taskChips").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.filterTask = b.dataset.t || null; renderIntake(); };
+  $("#levelChips").onclick = e => { const b = e.target.closest("button"); if (!b) return; const l = b.dataset.l; S.filterLevel.has(l) ? S.filterLevel.delete(l) : S.filterLevel.add(l); renderIntake(); };
+  $("#cards").onclick = e => { const c = e.target.closest(".card"); if (!c) return; S.selJob = S.selJob === c.dataset.task ? null : c.dataset.task; S.jobTab = "items"; renderIntake(); };
+  if (S.selJob) {
+    const j = r.jobs.find(x => x.task === S.selJob);
+    if (j) renderDetail(j, $("#jobDetail"), "jobTab", new Set(["warn", "error", "ok", "skip"]), () => renderIntake());
+  }
+  renderActionbar();
+}
+
+/* 業務1つ分の結果（明細・出力表）を描く。受付の詳細と「業務を指定して実行」で共用 */
+function renderDetail(j, el, tabKey, filter, rerender) {
+  const tabs = [["items", `明細 (${j.items.length})`], ...(j.tables || []).map((t, i) => ["t" + i, `${t.name} (${t.rows.length})`])];
+  const links = (j.outputs || []).filter(p => /\.(csv|json)$/i.test(p)).map(p => `<a href="/api/output?run=${j.run_id}&path=${encodeURIComponent(p)}">${esc(p.split(/[\\/]/).pop())}</a>`).join("");
+  const sum = Object.entries(j.summary || {}).filter(([k, v]) => !["traceback", "業務"].includes(k) && !(Array.isArray(v) && !v.length))
+    .map(([k, v]) => `<span class="small" style="margin-right:14px"><span class="muted">${esc(k)}</span> <b>${esc(typeof v === "object" ? JSON.stringify(v) : v)}</b></span>`).join("");
+  if (!tabs.find(t => t[0] === S[tabKey])) S[tabKey] = "items";
+  el.innerHTML = `<div class="detail">
+    <div style="margin-bottom:6px"><b>${j.task} ${esc(j.name || taskName(j.task))}</b>　<span class="lv ${j.status}">${esc(j.status_label || S.labels[j.status] || j.status)}</span>　<span class="small muted">履歴 ${j.run_id}</span></div>
+    <div style="margin-bottom:6px">${sum}</div>
+    ${links ? `<div class="links"><b class="small">出力:</b> ${links}</div>` : ""}
+    ${!(j.tables || []).length && j.items.length ? `<div class="small muted">出力表の中身は出力フォルダのCSVで確認できます（履歴からの表示では明細のみ）。</div>` : ""}
+    <div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S[tabKey] === k ? "active" : ""}">${esc(l)}</button>`).join("")}</div>
+    <div class="tabbody"></div></div>`;
+  el.querySelector(".tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; S[tabKey] = b.dataset.tab; rerender(); };
+  const body = el.querySelector(".tabbody");
+  if (S[tabKey] === "items") {
+    const counts = {}; j.items.forEach(i => counts[i.level] = (counts[i.level] || 0) + 1);
+    body.innerHTML = `<div class="chips">${["error", "warn", "ok", "skip"].map(l => `<button class="chip ${filter.has(l) ? "on" : ""}" data-l="${l}">${LV[l]}<span class="n">${counts[l] || 0}</span></button>`).join("")}</div>
       <div class="tablewrap"><table><thead><tr><th>区分</th><th>状態</th><th>入力元</th><th>出力先・対象</th><th>内容</th></tr></thead><tbody>
-      ${r.items.filter(i => S.filter.has(i.level)).map(i => `<tr><td><span class="lv ${i.level}">${LV[i.level] || i.level}</span></td><td>${esc(i.status)}</td><td>${esc(i.source)}</td><td>${esc(i.target)}</td><td>${esc(i.message)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">該当なし（上のボタンで表示する区分を切り替え）</td></tr>`}
+      ${j.items.filter(i => filter.has(i.level)).map(i => `<tr><td><span class="lv ${i.level}">${LV[i.level] || i.level}</span></td><td class="nowrap">${esc(i.status)}</td><td>${esc(i.source)}</td><td>${esc(i.target)}</td><td>${esc(i.message)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">該当なし</td></tr>`}
       </tbody></table></div>`;
-    body.querySelector(".filters").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.filter.has(b.dataset.l) ? S.filter.delete(b.dataset.l) : S.filter.add(b.dataset.l); renderResult(r, target); };
+    body.querySelector(".chips").onclick = e => { const b = e.target.closest("button"); if (!b) return; filter.has(b.dataset.l) ? filter.delete(b.dataset.l) : filter.add(b.dataset.l); rerender(); };
   } else {
-    const t = r.tables[+S.tab.slice(1)];
+    const t = j.tables[+S[tabKey].slice(1)];
     body.innerHTML = `<div class="tablewrap"><table><thead><tr>${t.header.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>
       ${t.rows.map(row => `<tr>${row.map(c => `<td class="${typeof c === "number" ? "num" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${t.header.length}" class="empty">0 件</td></tr>`}
       </tbody></table></div>`;
   }
 }
 
-async function loadHistory() {
-  const d = await api("/api/history?limit=100");
-  $("#hist").innerHTML = d.runs.map(r => `<div class="run" data-id="${r.id}">
-      <div><b>${r.task}</b> ${esc((S.tasks.find(t => t.id === r.task) || {}).name || "")}</div>
-      <div class="meta">run ${r.id}・${esc(r.started_at.replace("T", " "))}・${r.mode === "preview" ? "プレビュー" : "実行"}・<span class="lv ${r.status === "success" ? "ok" : r.status === "review" ? "warn" : r.status === "running" ? "skip" : "error"}">${esc(S.labels[r.status] || r.status)}</span>${r.batch_id ? "・一括" : ""}</div>
-      ${r.error ? `<div class="meta" style="color:var(--err)">${esc(r.error)}</div>` : ""}</div>`).join("") || `<div class="empty">まだ実行していません</div>`;
-  $("#hist").onclick = async e => {
-    const el = e.target.closest(".run"); if (!el) return;
-    const run = await api("/api/history/" + el.dataset.id);
-    selectTask(run.task, run.params);
-    S.tab = "items";
-    renderResult({ ...run, run_id: run.id, status_label: S.labels[run.status], tables: [] });
-    $("#result").insertAdjacentHTML("afterbegin", `<div class="hint" style="margin-bottom:6px">履歴 run ${run.id} の記録（入力元: ${esc(JSON.stringify(run.params))}）。出力CSVの中身は出力フォルダで確認できます。</div>`);
-  };
+/* ---------------------------------------------------------------- 業務を指定して実行 */
+function selectTask(id, prefill = {}) {
+  S.single = S.tasks.find(t => t.id === id); S.singleRes = null;
+  document.querySelectorAll("#tasklist .chip").forEach(b => b.classList.toggle("on", b.dataset.id === id));
+  const t = S.single, saved = JSON.parse(localStorage.getItem("params:" + id) || "{}");
+  $("#singleForm").innerHTML = `
+    <div style="margin-bottom:6px"><b>${t.id} ${esc(t.name)}</b>　<span class="muted small">処理単位: ${esc(t.unit)}</span></div>
+    <div class="muted small" style="margin-bottom:10px">${esc(t.description)}<br>入力形式: ${esc(t.input_formats)}</div>
+    <form id="form" onsubmit="return false">${t.params.map(p => {
+      const v = prefill[p.name] ?? saved[p.name] ?? p.default ?? "";
+      const val = Array.isArray(v) ? v.join(";") : v;
+      const ctl = p.choices ? `<select name="${p.name}">${p.choices.map(c => `<option ${c == val ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`
+        : `<input name="${p.name}" value="${esc(val)}">`;
+      return `<div class="row"><label>${esc(p.label)}${p.required ? "" : "（任意）"}<small>${esc(p.help)}</small></label>${ctl}</div>`; }).join("")}
+      <div class="actions"><button class="btn" id="sPreview">プレビュー</button><button class="btn primary" id="sRun" ${t.changes_files ? "disabled" : ""}>${t.changes_files ? "確認して実行" : "実行して保存"}</button>
+      <span class="muted small">${t.changes_files ? "ファイルを改名・移動します。プレビューで確認してから実行できます。" : ""}</span></div></form><div id="sMsg"></div>`;
+  $("#sPreview").onclick = () => single("preview");
+  $("#sRun").onclick = () => single("run");
+  $("#form").oninput = () => { if (t.changes_files) { $("#sRun").disabled = true; S.singleRes = null; } };
+  $("#singleResult").innerHTML = "";
 }
 
-async function runDetect() {
-  const path = $("#detectPath").value.trim().replace(/^"(.*)"$/, "$1");
-  if (!path) return;
+async function single(mode) {
+  const t = S.single, params = {};
+  new FormData($("#form")).forEach((v, k) => {
+    v = String(v).trim().replace(/^"(.*)"$/, "$1");
+    if (v !== "") params[k] = v.includes(";") ? v.split(";").map(x => x.trim()).filter(Boolean) : v;
+  });
+  localStorage.setItem("params:" + t.id, JSON.stringify(params));
+  const body = { task: t.id, mode, params };
+  if (mode === "run" && t.changes_files) {
+    if (!S.singleRes || !S.singleRes.fingerprint) return;
+    if (!confirm(`${S.singleRes.summary["改名予定"] || 0} 件を改名・移動します。実行しますか？`)) return;
+    body.fingerprint = S.singleRes.fingerprint;
+  }
+  $("#sMsg").innerHTML = "";
   try {
-    const d = await api("/api/detect", { path });
-    $("#sugg").innerHTML = d.suggestions.map((s, i) => `<button class="btn" data-i="${i}"><b>${s.task}</b> ${esc((S.tasks.find(t => t.id === s.task) || {}).name)}<br><span class="hint">${esc(s.reason)}</span></button>`).join("") || `<div class="hint">対応する処理が見つかりませんでした</div>`;
-    $("#sugg").onclick = e => { const b = e.target.closest("button"); if (!b) return; const s = d.suggestions[+b.dataset.i]; selectTask(s.task, { [s.param]: s.path }); };
-  } catch (e) { $("#sugg").innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+    const r = await api("/api/execute", body);
+    S.singleRes = r; S.singleTab = "items";
+    renderSingle();
+    if (t.changes_files) $("#sRun").disabled = !(mode === "preview" && r.summary["改名予定"] > 0);
+  } catch (e) {
+    $("#sMsg").innerHTML = `<div class="error">${esc(e.message)}${e.data && e.data.run_id ? `（履歴 ${e.data.run_id} に記録しました）` : ""}</div>`;
+  } finally { loadHistory(); }
+}
+
+function renderSingle() {
+  const r = S.singleRes;
+  $("#singleResult").innerHTML = `<div class="banner ${r.status}"><b>${esc(r.status_label || S.labels[r.status])}</b><span>履歴 ${r.run_id}・${r.mode === "preview" ? "プレビュー（未保存・未変更）" : "実行"}</span>
+    ${r.output_dir ? `<button class="btn" id="sOpen">出力フォルダを開く</button>` : ""}</div><div class="panel"><div id="sDetail"></div></div>`;
+  const ob = $("#sOpen"); if (ob) ob.onclick = () => api("/api/open", { run_id: r.run_id }).catch(e => alert(e.message));
+  renderDetail({ ...r, name: taskName(r.task) }, $("#sDetail"), "singleTab", S.singleFilter, renderSingle);
+}
+
+/* ---------------------------------------------------------------- 履歴 */
+async function loadHistory() {
+  const d = await api("/api/history?limit=100");
+  $("#hist").innerHTML = d.runs.map(r => {
+    const s = r.summary || {};
+    const extra = r.task === "INTAKE" && s["取り込んだファイル数"] != null ? `${s["取り込んだファイル数"]} ファイル・${(s["実行した業務"] || []).length} 業務・要確認 ${s["要確認"]}` : "";
+    return `<div class="run" data-id="${r.id}" data-task="${r.task}">
+      <div><b>${r.task === "INTAKE" ? "受付" : r.task}</b> ${r.task === "INTAKE" ? "" : esc(taskName(r.task))}</div>
+      <div class="meta">${r.id}・${esc(r.started_at.replace("T", " "))}・${r.mode === "preview" ? "プレビュー" : "実行"}・<span class="lv ${r.status}">${esc(S.labels[r.status] || r.status)}</span></div>
+      ${extra ? `<div class="meta">${esc(extra)}</div>` : ""}
+      ${r.error ? `<div class="meta" style="color:var(--err)">${esc(r.error)}</div>` : ""}</div>`; }).join("") || `<div class="empty">まだ実行していません</div>`;
+  $("#hist").onclick = async e => {
+    const el = e.target.closest(".run"); if (!el) return;
+    if (el.dataset.task === "INTAKE") {
+      const r = await api("/api/intake/" + el.dataset.id);
+      S.intake = r; S.filterKind = null; S.filterTask = null; S.selJob = null;
+      show("intake"); renderIntake();
+    } else {
+      const run = await api("/api/history/" + el.dataset.id);
+      show("single"); selectTask(run.task, run.params);
+      S.singleRes = { ...run, run_id: run.id, status_label: S.labels[run.status], tables: [] }; S.singleTab = "items";
+      renderSingle();
+    }
+  };
 }
 
 init();

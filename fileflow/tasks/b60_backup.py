@@ -20,7 +20,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from ..util import col, fmt_dt, nfkc, parse_datetime, read_csv, read_text
+from ..util import col, expand_inputs, fmt_dt, nfkc, parse_datetime, read_csv, read_text
 from .base import ERROR, OK, WARN, Item, Param, Result, Table, Task
 
 TS_RE = re.compile(r"^\[?(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?)\]?")
@@ -70,8 +70,7 @@ class BackupStatusTask(Task):
                 targets[tid] = {"name": col(r, "対象名", "name"), "age": int(nfkc(age)) if nfkc(age).isdigit() else default_age}
         id_pattern = re.compile(r"(?<![A-Za-z0-9])(" + "|".join(re.escape(t) for t in sorted(targets, key=len, reverse=True)) + r")(?![A-Za-z0-9])", re.I) \
             if targets else None
-        src = Path(params["log"])
-        files = sorted(p for p in src.iterdir() if p.is_file() and p.suffix.lower() in LOG_EXTS) if src.is_dir() else [src]
+        files = expand_inputs(params["log"], LOG_EXTS)
         events: dict[str, list[dict]] = {}
         invalid, items = [], []
         unknown: dict[str, int] = {}

@@ -210,17 +210,26 @@ class RenameTask(Task):
 
     # ---- 計画作成 ----
     def plan(self, params: dict) -> tuple[list[Entry], list[Entry], dict]:
-        source = os.path.abspath(params["source"])
-        if not os.path.isdir(source):
-            raise ValueError(f"対象フォルダが見つかりません: {source}")
-        dest = os.path.abspath(params.get("dest") or source)
+        src_param = params["source"]
+        if isinstance(src_param, (list, tuple)):  # 受付で振り分けられたファイルの一覧
+            paths = sorted((os.path.abspath(p) for p in src_param), key=str.casefold)
+            for p in paths:
+                if not os.path.isfile(p):
+                    raise ValueError(f"ファイルが見つかりません: {p}")
+            source = os.path.commonpath([os.path.dirname(p) for p in paths]) if paths else os.getcwd()
+        else:
+            source = os.path.abspath(src_param)
+            if not os.path.isdir(source):
+                raise ValueError(f"対象フォルダが見つかりません: {source}")
+            paths = [os.path.join(source, n) for n in sorted(os.listdir(source), key=str.casefold)]
+            paths = [p for p in paths if os.path.isfile(p)]
+        fixed_dest = os.path.abspath(params["dest"]) if params.get("dest") else None
+        dest = fixed_dest or source
         rules = load_rules(self.id, params.get("rules"))
         parser = _Parser(rules)
         entries: list[Entry] = []
-        for name in sorted(os.listdir(source), key=str.casefold):
-            path = os.path.join(source, name)
-            if not os.path.isfile(path):
-                continue
+        for path in paths:
+            name = os.path.basename(path)
             st = os.stat(path)
             e = Entry(src=path, name=name, size=st.st_size, mtime_ns=st.st_mtime_ns)
             entries.append(e)
@@ -233,7 +242,11 @@ class RenameTask(Task):
                 e.status, e.reason = EXCLUDED, err
                 continue
             rendered = rules["template"].format(**{k: (v if k == "ext" else safe_component(v)) for k, v in values.items()})
-            e.dst = os.path.normpath(os.path.join(dest, *rendered.split("/")))
+            parts = rendered.split("/")
+            base = fixed_dest or os.path.dirname(path)
+            if not fixed_dest and len(parts) > 1 and os.path.basename(base) == parts[-2]:
+                base = os.path.dirname(base)  # 既に正しい仕分け先フォルダにある → その親を基準にする
+            e.dst = os.path.normpath(os.path.join(base, *parts))
             if e.dst == e.src:
                 e.status = UNCHANGED
         self._resolve(entries, params.get("on_conflict") or "skip")

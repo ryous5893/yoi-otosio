@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
-from .detect import detect
+from .intake import classify, load_intake, run_intake
 from .runner import STATUS_LABELS, RunError, Runner
 from .tasks import REGISTRY
 
@@ -73,7 +73,11 @@ def make_handler(runner: Runner):
                     return self._json({"tasks": [t.describe() for t in REGISTRY.values()], "status_labels": STATUS_LABELS,
                                        "home": str(runner.home)})
                 if url.path == "/api/history":
-                    return self._json({"runs": runner.history.list_runs(int(q.get("limit", ["100"])[0]))})
+                    top = q.get("all", ["0"])[0] != "1"
+                    return self._json({"runs": runner.history.list_runs(int(q.get("limit", ["100"])[0]), top_only=top)})
+                if url.path.startswith("/api/intake/"):
+                    r = load_intake(runner, int(url.path.rsplit("/", 1)[1]))
+                    return self._json(r) if r else self._json({"error": "not found"}, 404)
                 if url.path.startswith("/api/history/"):
                     run = runner.history.get_run(int(url.path.rsplit("/", 1)[1]))
                     return self._json(run) if run else self._json({"error": "not found"}, 404)
@@ -106,8 +110,11 @@ def make_handler(runner: Runner):
                     return self._json(r)
                 if url.path == "/api/batch":
                     return self._json(runner.execute_batch(body["jobs"]))
-                if url.path == "/api/detect":
-                    return self._json({"suggestions": detect(body["path"])})
+                if url.path == "/api/intake":
+                    return self._json(run_intake(runner, body.get("paths") or [], body.get("mode", "preview"),
+                                                 body.get("settings") or {}, body.get("confirm")))
+                if url.path == "/api/classify":
+                    return self._json({"files": [e.to_dict() for e in classify(body.get("paths") or [])]})
                 if url.path == "/api/open":
                     return self._open(body["run_id"])
             except RunError as e:

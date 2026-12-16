@@ -14,7 +14,7 @@ import html
 import re
 from pathlib import Path
 
-from ..util import fmt_dt, nfkc
+from ..util import expand_inputs, fmt_dt, nfkc
 from .base import ERROR, OK, WARN, Item, Param, Result, Table, Task
 
 ORDER_NO = re.compile(r"(?:ご?注文番号|受注番号|order\s*(?:no\.?|number|#))\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-]{3,})", re.I)
@@ -96,13 +96,10 @@ class OrderMailTask(Task):
     description = "注文メール(.eml)から注文番号・明細を読み取り、注文受付台帳を作る。重複と解釈できないメールを分けて示す。"
     input_formats = ("フォルダ内の .eml。本文に「注文番号: XXX」と明細行（例: A-100 ボールペン 黒 x 10 @ 120 / "
                      "表形式 A-100 | 商品名 | 10 | 120 / 商品コード: A-100 / 数量: 10 / 単価: 120円）")
-    params = [Param("mail_dir", "メールフォルダ(.eml)", "dir")]
+    params = [Param("mail_dir", "メール（.eml のフォルダまたはファイル）", "path")]
 
     def analyze(self, params: dict) -> Result:
-        folder = Path(params["mail_dir"])
-        if not folder.is_dir():
-            raise ValueError(f"メールフォルダが見つかりません: {folder}")
-        files = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() == ".eml")
+        files = sorted(expand_inputs(params["mail_dir"], {".eml"}), key=lambda p: p.name)
         mails = []
         items: list[Item] = []
         bad_rows = []
