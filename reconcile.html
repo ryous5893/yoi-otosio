@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>消込・突合 · 見積・請求・経理照合</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="shared.js" defer></script>
+  <script src="ui.js" defer></script>
+  <script src="reconcile.js" defer></script>
+  <script src="sample.js" defer></script>
+  <script src="reconcile-app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="page-width header-content">
+      <span>見積・請求・経理照合</span>
+      <nav class="workflow-nav" aria-label="業務メニュー">
+        <a href="distribution.html">配布データ</a>
+        <a href="index.html">B01 見積計算</a>
+        <a href="invoice.html">B31 請求計算</a>
+        <a href="ledger.html">台帳集計</a>
+        <a href="reconcile.html" aria-current="page">消込・突合</a>
+        <a href="checks.html">承認・重複確認</a>
+        <a href="supplier.html">支払・会計取込</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page-width">
+    <div class="page-heading">
+      <h1>消込・突合</h1>
+      <p>請求一覧を入金明細や会計登録一覧と照合し、差額と確認が必要な行を表示します。</p>
+    </div>
+    <div class="workspace">
+      <section class="panel input-panel" aria-labelledby="input-heading">
+        <h2 id="input-heading">入力データ</h2>
+        <form id="reconcile-form">
+          <div class="file-field form-field">
+            <label for="reconcile-workflow">照合する業務</label>
+            <select id="reconcile-workflow">
+              <option value="B32">B32 請求と入金の消込</option>
+              <option value="B38">B38 請求書と会計登録額の突合</option>
+            </select>
+          </div>
+          <div class="file-field">
+            <div class="field-heading">
+              <label for="reconcile-left">請求一覧</label>
+              <button type="button" class="text-button" id="download-left">請求サンプル</button>
+            </div>
+            <div class="file-picker">
+              <input id="reconcile-left" type="file" accept=".csv,text/csv" aria-describedby="reconcile-left-help">
+              <span class="file-action" aria-hidden="true">選択</span>
+              <span id="reconcile-left-name" class="file-name" aria-hidden="true">CSVファイルを選択</span>
+            </div>
+            <p class="help" id="reconcile-left-help">必須列は請求書番号と請求額です。取引先コードも指定できます。</p>
+          </div>
+          <div class="file-field">
+            <div class="field-heading">
+              <label id="reconcile-right-label" for="reconcile-right">入金明細</label>
+              <button type="button" class="text-button" id="download-right">入金サンプル</button>
+            </div>
+            <div class="file-picker">
+              <input id="reconcile-right" type="file" accept=".csv,text/csv" aria-describedby="reconcile-right-help">
+              <span class="file-action" aria-hidden="true">選択</span>
+              <span id="reconcile-right-name" class="file-name" aria-hidden="true">CSVファイルを選択</span>
+            </div>
+            <p class="help" id="reconcile-right-help"></p>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="button primary" id="calculate" disabled>照合する</button>
+            <button type="button" class="button secondary" id="try-sample">サンプルで試す</button>
+          </div>
+          <p class="input-note">CSV形式 · UTF-8／Shift_JIS</p>
+        </form>
+      </section>
+
+      <section class="panel result-panel" aria-labelledby="result-heading">
+        <div class="result-heading">
+          <h2 id="result-heading">照合結果</h2>
+          <button type="button" class="button secondary" id="save-result" disabled>CSVを保存</button>
+        </div>
+        <div class="summary">
+          <div>
+            <p class="summary-label">一致した請求</p>
+            <p id="reconcile-match-count" class="amount">—</p>
+          </div>
+          <p id="reconcile-review-count" class="summary-count" hidden></p>
+        </div>
+        <p id="status" class="status" role="status">2つの CSV を選択し、「照合する」を押してください。</p>
+
+        <div id="reconcile-results" hidden>
+          <p id="reconcile-empty" class="help" hidden>照合対象の明細がありません。</p>
+          <div id="reconcile-table" hidden>
+            <div class="detail-filter form-field">
+              <label for="reconcile-filter">結果の絞り込み</label>
+              <select id="reconcile-filter"></select>
+            </div>
+            <p id="reconcile-table-help" class="table-help"></p>
+            <div class="table-scroll" role="region" aria-label="照合明細" aria-describedby="reconcile-table-help" tabindex="0">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">結果</th>
+                    <th scope="col">請求書番号</th>
+                    <th scope="col">請求CSV行</th>
+                    <th id="right-line-header" scope="col">入金CSV行</th>
+                    <th scope="col" class="numeric">請求額</th>
+                    <th id="right-amount-header" scope="col" class="numeric">入金額</th>
+                    <th scope="col" class="numeric">差額</th>
+                    <th scope="col">確認事項</th>
+                  </tr>
+                </thead>
+                <tbody id="reconcile-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

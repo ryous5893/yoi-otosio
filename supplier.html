@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>仕入先の支払予定日作成 · 見積・請求・経理照合</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="shared.js" defer></script>
+  <script src="ui.js" defer></script>
+  <script src="supplier.js" defer></script>
+  <script src="sample.js" defer></script>
+  <script src="supplier-app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="page-width header-content">
+      <span>見積・請求・経理照合</span>
+      <nav class="workflow-nav" aria-label="業務メニュー">
+        <a href="distribution.html">配布データ</a>
+        <a href="index.html">B01 見積計算</a>
+        <a href="invoice.html">B31 請求計算</a>
+        <a href="ledger.html">台帳集計</a>
+        <a href="reconcile.html">消込・突合</a>
+        <a href="checks.html">承認・重複確認</a>
+        <a href="supplier.html" aria-current="page">支払・会計取込</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page-width">
+    <nav class="section-nav" aria-label="支払・会計取込の業務">
+      <a href="supplier.html" aria-current="page">B37 支払予定日</a>
+      <a href="account-import.html">B57 仕入先XML変換</a>
+    </nav>
+    <div class="page-heading">
+      <span class="workflow-code">B37</span>
+      <h1>仕入先の支払予定日作成</h1>
+      <p>仕入明細ごとに、仕入先の締め日と支払条件を適用し、休日調整後の予定日を計算します。</p>
+    </div>
+    <div class="workspace">
+      <section class="panel input-panel" aria-labelledby="input-heading">
+        <h2 id="input-heading">入力データ</h2>
+        <form id="supplier-form">
+          <div class="file-field">
+            <div class="field-heading">
+              <label for="purchases-file">仕入明細</label>
+              <button type="button" id="purchases-sample" class="text-button">明細サンプル</button>
+            </div>
+            <div class="file-picker">
+              <input id="purchases-file" type="file" accept=".csv,text/csv" aria-describedby="purchases-help">
+              <span class="file-action" aria-hidden="true">選択</span>
+              <span id="purchases-name" class="file-name" aria-hidden="true">CSVファイルを選択</span>
+            </div>
+            <p id="purchases-help" class="help">仕入先コード、仕入日、仕入額</p>
+          </div>
+          <div class="file-field">
+            <div class="field-heading">
+              <label for="terms-file">支払条件表</label>
+              <button type="button" id="terms-sample" class="text-button">条件表サンプル</button>
+            </div>
+            <div class="file-picker">
+              <input id="terms-file" type="file" accept=".csv,text/csv" aria-describedby="terms-help">
+              <span class="file-action" aria-hidden="true">選択</span>
+              <span id="terms-name" class="file-name" aria-hidden="true">CSVファイルを選択</span>
+            </div>
+            <p id="terms-help" class="help">仕入先コード、締日、支払月、支払日、休日調整</p>
+          </div>
+          <div class="file-field">
+            <div class="field-heading">
+              <label for="holidays-file">休日一覧（任意）</label>
+              <button type="button" id="holidays-sample" class="text-button">休日サンプル</button>
+            </div>
+            <div class="file-picker">
+              <input id="holidays-file" type="file" accept=".csv,text/csv" aria-describedby="holidays-help">
+              <span class="file-action" aria-hidden="true">選択</span>
+              <span id="holidays-name" class="file-name" aria-hidden="true">CSVファイルを選択</span>
+            </div>
+            <p id="holidays-help" class="help">土日以外の休業日も調整する場合は「日付」列のCSVを選びます。</p>
+            <button type="button" id="clear-holidays" class="text-button" hidden>休日一覧の選択を解除</button>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="button primary" id="calculate" disabled>支払予定日を作成</button>
+            <button type="button" class="button secondary" id="try-sample">サンプルで試す</button>
+          </div>
+          <p class="input-note">CSV形式 · UTF-8／Shift_JIS</p>
+        </form>
+      </section>
+      <section class="panel result-panel" aria-labelledby="result-heading">
+        <div class="result-heading">
+          <h2 id="result-heading">支払予定</h2>
+          <button type="button" id="save-result" class="button secondary" disabled>CSVを保存</button>
+        </div>
+        <div class="summary">
+          <div>
+            <p class="summary-label">予定日を計算した明細</p>
+            <p id="supplier-count" class="amount">—</p>
+          </div>
+          <p id="supplier-total" class="summary-count" hidden></p>
+        </div>
+        <p id="status" class="status" role="status">仕入明細と支払条件表を選択してください。</p>
+        <div id="supplier-results" hidden>
+          <details id="term-errors" class="price-errors" hidden>
+            <summary id="term-errors-heading">支払条件表の不備</summary>
+            <ul id="term-errors-list"></ul>
+          </details>
+          <h3 id="supplier-detail-heading" class="table-heading">仕入明細ごとの結果</h3>
+          <div class="detail-filter form-field" id="supplier-filter-field" hidden>
+            <label for="supplier-filter">明細の絞り込み</label>
+            <select id="supplier-filter">
+              <option value="all">すべて</option>
+              <option value="issues">確認が必要な明細</option>
+            </select>
+          </div>
+          <p class="table-help">行番号は元の CSV ファイルでの位置です。</p>
+          <div class="table-scroll" role="region" aria-labelledby="supplier-detail-heading" tabindex="0">
+            <table>
+              <thead><tr>
+                <th scope="col">仕入CSV行</th>
+                <th scope="col">仕入先</th>
+                <th scope="col">仕入日</th>
+                <th scope="col" class="numeric">仕入額</th>
+                <th scope="col">締め日</th>
+                <th scope="col">休日調整前</th>
+                <th scope="col">支払予定日</th>
+                <th scope="col">適用条件</th>
+                <th scope="col">確認事項</th>
+              </tr></thead>
+              <tbody id="supplier-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

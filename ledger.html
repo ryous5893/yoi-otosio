@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>台帳集計 · 見積・請求・経理照合</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="shared.js" defer></script>
+  <script src="ui.js" defer></script>
+  <script src="ledger.js" defer></script>
+  <script src="sample.js" defer></script>
+  <script src="ledger-app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="page-width header-content">
+      <span>見積・請求・経理照合</span>
+      <nav class="workflow-nav" aria-label="業務メニュー">
+        <a href="distribution.html">配布データ</a>
+        <a href="index.html">B01 見積計算</a>
+        <a href="invoice.html">B31 請求計算</a>
+        <a href="ledger.html" aria-current="page">台帳集計</a>
+        <a href="reconcile.html">消込・突合</a>
+        <a href="checks.html">承認・重複確認</a>
+        <a href="supplier.html">支払・会計取込</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-width">
+    <div class="page-heading">
+      <h1>台帳集計</h1>
+      <p>売掛明細・経費・精算の CSV から、件数と金額を集計します。</p>
+    </div>
+
+    <div class="workspace">
+      <section class="panel input-panel" aria-labelledby="input-heading">
+        <h2 id="input-heading">入力データ</h2>
+        <form id="ledger-form">
+          <div class="file-field form-field">
+            <label for="ledger-workflow">集計する業務</label>
+            <select id="ledger-workflow">
+              <option value="B33">B33 期限超過の売掛金集計</option>
+              <option value="B36">B36 部署別経費の月次集計</option>
+              <option value="B40">B40 支払方法別の精算明細作成</option>
+            </select>
+          </div>
+          <div class="file-field">
+            <div class="field-heading">
+              <label for="ledger-file" id="ledger-file-label">売掛明細</label>
+              <button type="button" class="text-button" id="download-sample">明細サンプル</button>
+            </div>
+            <div class="file-picker">
+              <input id="ledger-file" type="file" accept=".csv,text/csv" aria-describedby="ledger-help">
+              <span class="file-action" aria-hidden="true">選択</span>
+              <span id="ledger-filename" class="file-name" aria-hidden="true">CSVファイルを選択</span>
+            </div>
+            <p class="help" id="ledger-help"></p>
+          </div>
+
+          <div id="ledger-criterion-field" class="form-field" hidden>
+            <label id="ledger-criterion-label" for="ledger-criterion"></label>
+            <input id="ledger-criterion" aria-describedby="ledger-criterion-help">
+            <p class="help" id="ledger-criterion-help"></p>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="button primary" id="calculate" disabled>明細を集計</button>
+            <button type="button" class="button secondary" id="try-sample">サンプルで試す</button>
+          </div>
+          <p class="input-note">CSV形式 · UTF-8／Shift_JIS</p>
+        </form>
+      </section>
+
+      <section class="panel result-panel" aria-labelledby="result-heading">
+        <div class="result-heading">
+          <h2 id="result-heading">集計結果</h2>
+          <button type="button" class="button secondary" id="save-result" disabled>CSVを保存</button>
+        </div>
+        <div class="summary">
+          <div>
+            <p class="summary-label" id="ledger-total-label">期限超過額</p>
+            <p class="amount" id="ledger-total">—</p>
+            <p class="summary-count" id="ledger-secondary" hidden></p>
+          </div>
+          <p class="summary-count" id="ledger-row-count" hidden></p>
+        </div>
+        <p id="status" class="status" role="status">売掛明細を選択し、「明細を集計」を押してください。</p>
+
+        <div id="ledger-results" hidden>
+          <h3 id="ledger-summary-heading" class="table-heading">集計内訳</h3>
+          <p id="ledger-empty-summary" class="help" hidden>集計対象の明細がありません。</p>
+          <div id="ledger-summary-table" class="table-scroll" role="region" aria-labelledby="ledger-summary-heading" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th id="ledger-summary-label" scope="col">区分</th>
+                  <th scope="col" class="numeric">件数</th>
+                  <th scope="col" class="numeric">金額</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-summary-rows"></tbody>
+            </table>
+          </div>
+
+          <h3 id="ledger-detail-heading" class="table-heading">入力明細</h3>
+          <div class="detail-filter form-field">
+            <label for="ledger-filter">明細の絞り込み</label>
+            <select id="ledger-filter"></select>
+          </div>
+          <p id="ledger-detail-help" class="table-help">行番号は元の CSV ファイルでの位置です。</p>
+          <div class="table-scroll" role="region" aria-labelledby="ledger-detail-heading" aria-describedby="ledger-detail-help" tabindex="0">
+            <table>
+              <thead><tr id="ledger-detail-columns"></tr></thead>
+              <tbody id="ledger-detail-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

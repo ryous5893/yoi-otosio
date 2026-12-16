@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>仕入先XMLの会計取込形式変換 · 見積・請求・経理照合</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="shared.js" defer></script>
+  <script src="ui.js" defer></script>
+  <script src="account-import.js" defer></script>
+  <script src="sample.js" defer></script>
+  <script src="account-import-app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="page-width header-content">
+      <span>見積・請求・経理照合</span>
+      <nav class="workflow-nav" aria-label="業務メニュー">
+        <a href="distribution.html">配布データ</a>
+        <a href="index.html">B01 見積計算</a>
+        <a href="invoice.html">B31 請求計算</a>
+        <a href="ledger.html">台帳集計</a>
+        <a href="reconcile.html">消込・突合</a>
+        <a href="checks.html">承認・重複確認</a>
+        <a href="supplier.html" aria-current="true">支払・会計取込</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page-width">
+    <nav class="section-nav" aria-label="支払・会計取込の業務">
+      <a href="supplier.html">B37 支払予定日</a>
+      <a href="account-import.html" aria-current="page">B57 仕入先XML変換</a>
+    </nav>
+    <div class="page-heading">
+      <span class="workflow-code">B57</span>
+      <h1>仕入先XMLの会計取込形式変換</h1>
+      <p>請求 XML の項目を指定列の CSV に変換し、金額と不備を確認します。</p>
+    </div>
+    <div class="workspace">
+      <section class="panel input-panel" aria-labelledby="input-heading">
+        <h2 id="input-heading">入力データ</h2>
+        <form id="account-form">
+          <div class="file-field">
+            <div class="field-heading">
+              <label for="xml-files">仕入先XML</label>
+              <a class="text-button" href="samples/b57-xml.zip" download>サンプル40件（ZIP）</a>
+            </div>
+            <div class="file-picker">
+              <input id="xml-files" type="file" accept=".xml,text/xml,application/xml" multiple aria-describedby="xml-help">
+              <span class="file-action" aria-hidden="true">選択</span>
+              <span id="xml-name" class="file-name" aria-hidden="true">XMLファイルを選択</span>
+            </div>
+            <p id="xml-help" class="help">1ファイルにつき請求1件です。複数ファイルをまとめて選択できます。</p>
+          </div>
+          <details class="mapping-editor" id="mapping-editor">
+            <summary>項目対応を編集</summary>
+            <div class="form-field">
+              <label for="xml-mapping">項目対応CSV</label>
+              <textarea id="xml-mapping" rows="8" wrap="off" aria-describedby="mapping-help"></textarea>
+              <p id="mapping-help" class="help">項目、XMLパス、出力列の順に記入します。CSV は指定行の順で列を出力します。</p>
+            </div>
+            <div class="field-heading">
+              <button type="button" id="download-mapping" class="text-button">項目対応を保存</button>
+              <button type="button" id="reset-mapping" class="text-button">サンプル対応に戻す</button>
+            </div>
+          </details>
+          <div class="form-actions">
+            <button type="submit" class="button primary" id="calculate" disabled>XMLを変換</button>
+            <button type="button" class="button secondary" id="try-sample">サンプルで試す</button>
+          </div>
+          <p class="input-note">出力形式 · CSV（UTF-8 BOM付き）</p>
+        </form>
+      </section>
+      <section class="panel result-panel" aria-labelledby="result-heading">
+        <div class="result-heading">
+          <h2 id="result-heading">変換結果</h2>
+          <div class="result-actions">
+            <button type="button" id="save-report" class="button secondary" disabled>確認結果CSVを保存</button>
+            <button type="button" id="save-result" class="button primary" disabled>会計取込CSVを保存</button>
+          </div>
+        </div>
+        <div class="summary">
+          <div>
+            <p class="summary-label">変換可能な請求</p>
+            <p id="xml-count" class="amount">—</p>
+          </div>
+          <p id="xml-totals" class="summary-count" hidden></p>
+        </div>
+        <p id="status" class="status" role="status">仕入先XMLを選択し、「XMLを変換」を押してください。</p>
+        <div id="xml-results" hidden>
+          <details class="mapping-editor">
+            <summary>適用した項目対応</summary>
+            <div class="table-scroll" role="region" aria-label="適用した項目対応" tabindex="0">
+              <table>
+                <thead><tr><th scope="col">項目</th><th scope="col">XMLパス</th><th scope="col">出力列</th></tr></thead>
+                <tbody id="xml-mapping-rows"></tbody>
+              </table>
+            </div>
+          </details>
+          <h3 id="xml-detail-heading" class="table-heading">ファイルごとの結果</h3>
+          <div class="detail-filter form-field" id="xml-filter-field" hidden>
+            <label for="xml-filter">表示する結果</label>
+            <select id="xml-filter">
+              <option value="all">すべて</option>
+              <option value="issues">確認が必要なファイル</option>
+            </select>
+          </div>
+          <div class="table-scroll" role="region" aria-labelledby="xml-detail-heading" tabindex="0">
+            <table>
+              <thead><tr id="xml-columns"></tr></thead>
+              <tbody id="xml-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>見積金額の算出 · 見積・請求・経理照合</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="shared.js" defer></script>
+  <script src="ui.js" defer></script>
+  <script src="quote.js" defer></script>
+  <script src="sample.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="page-width header-content">
+      <span>見積・請求・経理照合</span>
+      <nav class="workflow-nav" aria-label="業務メニュー">
+        <a href="distribution.html">配布データ</a>
+        <a href="index.html" aria-current="page">B01 見積計算</a>
+        <a href="invoice.html">B31 請求計算</a>
+        <a href="ledger.html">台帳集計</a>
+        <a href="reconcile.html">消込・突合</a>
+        <a href="checks.html">承認・重複確認</a>
+        <a href="supplier.html">支払・会計取込</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-width">
+    <div class="page-heading">
+      <span class="workflow-code">B01</span>
+      <h1>見積金額の算出</h1>
+      <p>価格表と見積明細から、適用単価と税抜の見積金額を計算します。</p>
+      <p class="distribution-link"><a href="distribution.html?work=B01">配布 ZIP や業務データ.xlsx から見積明細を作成</a></p>
+    </div>
+
+    <div class="workspace">
+      <section class="panel input-panel" aria-labelledby="input-heading">
+        <h2 id="input-heading">入力データ</h2>
+        <form id="quote-form">
+          <div class="file-field">
+            <div class="field-heading">
+              <label for="price-file">価格表</label>
+              <button type="button" class="text-button" id="download-prices">価格表サンプル</button>
+            </div>
+            <div class="file-picker">
+              <input id="price-file" type="file" accept=".csv,text/csv" aria-describedby="price-help">
+              <span class="file-action" aria-hidden="true">選択</span>
+              <span id="price-name" class="file-name" aria-hidden="true">CSVファイルを選択</span>
+            </div>
+            <p class="help" id="price-help">品目コード、品目名、単価</p>
+          </div>
+
+          <div class="file-field">
+            <div class="field-heading">
+              <label for="quote-file">見積明細</label>
+              <button type="button" class="text-button" id="download-lines">明細サンプル</button>
+            </div>
+            <div class="file-picker">
+              <input id="quote-file" type="file" accept=".csv,text/csv" aria-describedby="quote-help">
+              <span class="file-action" aria-hidden="true">選択</span>
+              <span id="quote-name" class="file-name" aria-hidden="true">CSVファイルを選択</span>
+            </div>
+            <p class="help" id="quote-help">品目コード、数量、値引率(%) または値引額</p>
+          </div>
+
+          <div class="rounding-field">
+            <label for="rounding">円未満の端数処理</label>
+            <select id="rounding" aria-describedby="rounding-help">
+              <option value="half-up">四捨五入</option>
+              <option value="floor">切り捨て</option>
+              <option value="ceil">切り上げ</option>
+            </select>
+            <p class="help" id="rounding-help">値引き後の行金額に適用します。</p>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="button primary" id="calculate" disabled>見積を計算</button>
+            <button type="button" class="button secondary" id="try-sample">サンプルで試す</button>
+          </div>
+          <p class="input-note">CSV形式 · UTF-8／Shift_JIS</p>
+        </form>
+      </section>
+
+      <section class="panel result-panel" aria-labelledby="result-heading">
+        <div class="result-heading">
+          <h2 id="result-heading">計算結果</h2>
+          <button type="button" class="button secondary" id="save-result" disabled>CSVを保存</button>
+        </div>
+
+        <div class="summary">
+          <div>
+            <p class="summary-label" id="total-label">見積合計（税抜）</p>
+            <p class="amount" id="total-amount">—</p>
+          </div>
+          <p class="summary-count" id="row-count" hidden></p>
+        </div>
+        <p id="status" class="status" role="status">価格表と見積明細を選択し、「見積を計算」を押してください。</p>
+
+        <details id="price-errors" class="price-errors" hidden>
+          <summary id="price-error-heading">価格表の不備</summary>
+          <ul id="price-error-list"></ul>
+        </details>
+
+        <p id="table-help" class="table-help" hidden>行番号は元の CSV ファイルでの位置です。</p>
+        <div id="table-scroll" class="table-scroll" role="region" aria-label="見積明細の計算結果" tabindex="0" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">明細の行</th>
+                <th scope="col">品目</th>
+                <th scope="col" class="numeric">数量</th>
+                <th scope="col" class="numeric">適用単価</th>
+                <th scope="col">価格表の行</th>
+                <th scope="col" class="numeric">値引き</th>
+                <th scope="col" class="numeric">端数処理前</th>
+                <th scope="col" class="numeric">行金額</th>
+              </tr>
+            </thead>
+            <tbody id="result-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

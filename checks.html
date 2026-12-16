@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>承認・重複確認 · 見積・請求・経理照合</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="shared.js" defer></script>
+  <script src="ui.js" defer></script>
+  <script src="checks.js" defer></script>
+  <script src="sample.js" defer></script>
+  <script src="checks-app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="page-width header-content">
+      <span>見積・請求・経理照合</span>
+      <nav class="workflow-nav" aria-label="業務メニュー">
+        <a href="distribution.html">配布データ</a>
+        <a href="index.html">B01 見積計算</a>
+        <a href="invoice.html">B31 請求計算</a>
+        <a href="ledger.html">台帳集計</a>
+        <a href="reconcile.html">消込・突合</a>
+        <a href="checks.html" aria-current="page">承認・重複確認</a>
+        <a href="supplier.html">支払・会計取込</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page-width">
+    <div class="page-heading">
+      <h1>承認・重複確認</h1>
+      <p>経費の承認対象と、仕入請求の重複候補を確認します。</p>
+    </div>
+    <div class="workspace">
+      <section class="panel input-panel" aria-labelledby="input-heading">
+        <h2 id="input-heading">入力データ</h2>
+        <form id="checks-form">
+          <div class="file-field form-field">
+            <label for="checks-workflow">確認する業務</label>
+            <select id="checks-workflow">
+              <option value="B34">B34 経費精算の承認対象確認</option>
+              <option value="B35">B35 二重請求候補の検出</option>
+            </select>
+          </div>
+          <div class="file-field">
+            <div class="field-heading">
+              <label id="checks-file-label" for="checks-file">経費明細</label>
+              <button type="button" class="text-button" id="download-sample">明細サンプル</button>
+            </div>
+            <div class="file-picker">
+              <input id="checks-file" type="file" accept=".csv,text/csv" aria-describedby="checks-file-help" aria-required="true">
+              <span class="file-action" aria-hidden="true">選択</span>
+              <span id="checks-filename" class="file-name" aria-hidden="true">CSVファイルを選択</span>
+            </div>
+            <p id="checks-file-help" class="help"></p>
+          </div>
+          <div id="checks-approval-rules">
+            <div class="file-field form-field">
+              <label for="checks-threshold">承認基準額（円）</label>
+              <input id="checks-threshold" type="text" inputmode="numeric" required aria-describedby="checks-threshold-help">
+              <p id="checks-threshold-help" class="help">金額が基準額以上の明細を承認対象にします。</p>
+            </div>
+            <div class="form-field">
+              <label for="checks-categories">常に承認が必要な費目（任意）</label>
+              <textarea id="checks-categories" rows="2" aria-describedby="checks-categories-help"></textarea>
+              <p id="checks-categories-help" class="help">該当する費目名を 1 行ずつ入力します。</p>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="button primary" id="calculate" disabled>明細を確認</button>
+            <button type="button" class="button secondary" id="try-sample">サンプルで試す</button>
+          </div>
+          <p class="input-note">CSV形式 · UTF-8／Shift_JIS</p>
+        </form>
+      </section>
+
+      <section class="panel result-panel" aria-labelledby="result-heading">
+        <div class="result-heading">
+          <h2 id="result-heading">確認結果</h2>
+          <button type="button" class="button secondary" id="save-result" disabled>CSVを保存</button>
+        </div>
+        <div class="summary">
+          <div>
+            <p id="checks-primary-label" class="summary-label">承認対象</p>
+            <p id="checks-primary" class="amount">—</p>
+          </div>
+          <p id="checks-secondary" class="summary-count" hidden></p>
+        </div>
+        <p id="status" class="status" role="status">経費明細と承認基準額を指定し、「明細を確認」を押してください。</p>
+
+        <div id="checks-results" hidden>
+          <div id="checks-groups" hidden>
+            <h3 id="checks-group-heading" class="table-heading">二重請求の候補グループ</h3>
+            <p class="table-help">同日・同額の候補には、別々の請求が含まれる場合があります。候補の原本を照合してください。</p>
+            <div class="table-scroll" role="region" aria-labelledby="checks-group-heading" tabindex="0">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">候補</th>
+                    <th scope="col">抽出条件</th>
+                    <th scope="col">仕入先</th>
+                    <th scope="col">CSV行</th>
+                    <th scope="col">確認根拠</th>
+                  </tr>
+                </thead>
+                <tbody id="checks-group-rows"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <h3 id="checks-detail-heading" class="table-heading">入力明細</h3>
+          <div class="detail-filter form-field">
+            <label for="checks-filter">明細の絞り込み</label>
+            <select id="checks-filter"></select>
+          </div>
+          <p id="checks-detail-help" class="table-help">行番号は元の CSV ファイルでの位置です。</p>
+          <div class="table-scroll" role="region" aria-labelledby="checks-detail-heading" aria-describedby="checks-detail-help" tabindex="0">
+            <table>
+              <thead><tr id="checks-detail-columns"></tr></thead>
+              <tbody id="checks-detail-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
