@@ -96,5 +96,3 @@ CSV は UTF-8 と CP932 の両方を読めます。出力は BOM 付き UTF-8 �
 - `業務一覧.csv` はリポジトリにないため、基準値は AGENTS.md の表から転記しています。
 - 画面は 127.0.0.1 でだけ待ち受けるローカル利用専用で、ログイン機能はありません。
 - 人の手による計測は未実施です（上記）。
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
