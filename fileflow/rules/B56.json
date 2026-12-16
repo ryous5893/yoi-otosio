@@ -1,0 +1,23 @@
+{
+  "id": "B56",
+  "title": "配送伝票のリネームと仕分け",
+  "description": "配送伝票を「配送業者/出荷日_配送業者_送り状番号.拡張子」へ改名・仕分けする。配送業者を判別できない伝票は振り分け先不明として元の場所に残す。",
+  "template": "{carrier}/{date}_{carrier}_{tracking}{ext}",
+  "extensions": [".pdf", ".jpg", ".png", ".tif", ".tiff"],
+  "fields": [
+    {"name": "date", "type": "date", "format": "%Y%m%d", "missing": "出荷日を読み取れません"},
+    {
+      "name": "carrier",
+      "label": "配送業者",
+      "type": "alias",
+      "missing": "振り分け先不明（配送業者を判別できません）",
+      "map": {
+        "ヤマト運輸": ["ヤマト運輸", "ヤマト", "クロネコ", "yamato", "kuroneko"],
+        "佐川急便": ["佐川急便", "佐川", "sagawa"],
+        "日本郵便": ["日本郵便", "ゆうパック", "ゆうパケット", "japanpost", "jp post", "yupack"],
+        "西濃運輸": ["西濃運輸", "西濃", "カンガルー", "seino"]
+      }
+    },
+    {"name": "tracking", "type": "digits", "min": 10, "max": 14, "missing": "送り状番号を読み取れません"}
+  ]
+}

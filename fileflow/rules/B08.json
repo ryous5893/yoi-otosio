@@ -1,0 +1,30 @@
+{
+  "id": "B08",
+  "title": "書類ファイル名の整理",
+  "description": "書類ファイル名を「日付_書類種別_取引先.拡張子」に統一する。日付は YYYYMMDD。取引先名の法人格（株式会社・(株) 等）と敬称は除く。",
+  "template": "{date}_{doctype}_{partner}{ext}",
+  "extensions": [".pdf", ".xlsx", ".xls", ".docx", ".doc", ".csv", ".jpg", ".png", ".tif", ".tiff"],
+  "fields": [
+    {"name": "date", "type": "date", "format": "%Y%m%d", "missing": "日付を読み取れません"},
+    {
+      "name": "doctype",
+      "label": "書類種別",
+      "type": "alias",
+      "missing": "書類種別を判別できません",
+      "map": {
+        "見積書": ["御見積書", "お見積書", "見積書", "見積", "quotation", "quote", "estimate", "mitsumori"],
+        "請求書": ["御請求書", "ご請求書", "請求書", "請求", "invoice", "bill", "seikyu"],
+        "納品書": ["納品書", "納品", "delivery note", "deliverynote", "nohin"],
+        "発注書": ["発注書", "注文書", "発注", "purchase order", "po"],
+        "領収書": ["領収書", "領収証", "receipt"],
+        "契約書": ["契約書", "contract"]
+      }
+    },
+    {
+      "name": "partner",
+      "type": "rest",
+      "missing": "取引先名を読み取れません",
+      "remove_patterns": ["株式会社", "有限会社", "合同会社", "\\(株\\)", "\\(有\\)", "\\(同\\)", "御中", "様$", "さま$"]
+    }
+  ]
+}

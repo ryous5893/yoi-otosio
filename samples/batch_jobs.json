@@ -1,0 +1,14 @@
+{
+  "description": "サンプル一式の一括処理（リポジトリ直下で実行）。B08/B56 はファイルを動かすため preview のみ。",
+  "jobs": [
+    {"task": "B08", "mode": "preview", "params": {"source": "samples/B08/input"}},
+    {"task": "B15", "params": {"projects": "samples/B15/projects.csv", "submitted": "samples/B15/submitted.csv"}},
+    {"task": "B17", "params": {"ledger": "samples/B17/ledger.csv"}},
+    {"task": "B30", "params": {"shipments": "samples/B30/shipments.csv", "slips": "samples/B30/slips"}},
+    {"task": "B51", "params": {"mail_dir": "samples/B51/mails"}},
+    {"task": "B55", "params": {"log": "samples/B55/inspection.log"}},
+    {"task": "B56", "mode": "preview", "params": {"source": "samples/B56/input"}},
+    {"task": "B59", "params": {"terminals": "samples/B59/terminals.csv", "monitor": "samples/B59/monitor.csv"}},
+    {"task": "B60", "params": {"targets": "samples/B60/targets.csv", "log": "samples/B60/backup.log"}}
+  ]
+}

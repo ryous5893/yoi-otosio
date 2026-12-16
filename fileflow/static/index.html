@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ファイル受付・処理</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --ink: #1d232b; --muted: #5f6b7a; --line: #dde2e8;
+    --accent: #2457c5; --ok: #1d7a46; --warn: #a35d00; --err: #b3261e; --skip: #6b7280;
+    --ok-bg: #e7f5ec; --warn-bg: #fff3df; --err-bg: #fde8e6; --skip-bg: #eef0f3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.55 "Yu Gothic UI", "Hiragino Sans", "Meiryo", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; margin: 0; }
+  header .home { color: var(--muted); font-size: 12px; }
+  .layout { display: grid; grid-template-columns: 250px 1fr 330px; gap: 16px; padding: 16px 20px; align-items: start; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  .panel h2 { font-size: 13px; margin: 0 0 10px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+  nav button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 7px 9px; border-radius: 6px; cursor: pointer; font: inherit; color: inherit; }
+  nav button:hover { background: var(--skip-bg); }
+  nav button.active { background: #e6edfb; color: var(--accent); font-weight: 600; }
+  nav .id { display: inline-block; width: 36px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  nav button.active .id { color: var(--accent); }
+  .intake { margin-top: 14px; }
+  .intake input { width: 100%; }
+  .sugg button { display: block; width: 100%; text-align: left; margin-top: 6px; font-size: 12px; }
+  h3 { margin: 0 0 4px; font-size: 18px; }
+  .desc { color: var(--muted); margin: 0 0 12px; }
+  .formats { font-size: 12px; background: var(--skip-bg); border-radius: 6px; padding: 8px 10px; margin-bottom: 14px; }
+  form .row { display: grid; grid-template-columns: 190px 1fr; gap: 10px; align-items: center; margin-bottom: 8px; }
+  form label { font-weight: 600; }
+  form label small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+  input, select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; width: 100%; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+  button.btn { font: inherit; padding: 7px 16px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  button.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.btn:disabled { opacity: .45; cursor: not-allowed; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .error { color: var(--err); background: var(--err-bg); padding: 8px 10px; border-radius: 6px; margin-top: 10px; white-space: pre-wrap; }
+  .result { margin-top: 16px; }
+  .banner { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; }
+  .banner.success { background: var(--ok-bg); } .banner.review { background: var(--warn-bg); }
+  .banner.partial, .banner.error { background: var(--err-bg); }
+  .banner b { font-size: 15px; }
+  .summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .kv { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
+  .kv .k { color: var(--muted); font-size: 11px; } .kv .v { font-weight: 600; font-variant-numeric: tabular-nums; word-break: break-all; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 8px; flex-wrap: wrap; }
+  .tabs button { border: 0; background: none; padding: 6px 10px; cursor: pointer; font: inherit; border-bottom: 2px solid transparent; color: var(--muted); }
+  .tabs button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .filters { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .chip { font-size: 12px; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .chip.on { border-color: var(--accent); color: var(--accent); background: #eef3fd; }
+  .tablewrap { max-height: 480px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { position: sticky; top: 0; background: #f0f2f5; font-weight: 600; white-space: nowrap; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .lv { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 99px; white-space: nowrap; }
+  .lv.ok { background: var(--ok-bg); color: var(--ok); } .lv.warn { background: var(--warn-bg); color: var(--warn); }
+  .lv.error { background: var(--err-bg); color: var(--err); } .lv.skip { background: var(--skip-bg); color: var(--skip); }
+  .outputs a { display: inline-block; margin: 0 10px 4px 0; font-size: 12px; color: var(--accent); }
+  .hist { max-height: calc(100vh - 140px); overflow: auto; }
+  .hist .run { padding: 7px 8px; border-radius: 6px; cursor: pointer; border-bottom: 1px solid var(--line); }
+  .hist .run:hover { background: var(--skip-bg); }
+  .hist .meta { color: var(--muted); font-size: 11px; }
+  .empty { color: var(--muted); padding: 10px 0; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><h1>ファイル受付・処理</h1><span class="home" id="home"></span></header>
+<div class="layout">
+  <aside class="panel">
+    <h2>業務</h2>
+    <nav id="nav"></nav>
+    <div class="intake">
+      <h2>取り込み（形式から処理を推定）</h2>
+      <input id="detectPath" placeholder="ファイルまたはフォルダのパス">
+      <div class="actions"><button class="btn" id="detectBtn">形式を判定</button></div>
+      <div class="sugg" id="sugg"></div>
+    </div>
+  </aside>
+
+  <main class="panel" id="main"><div class="empty">左の一覧から業務を選んでください。</div></main>
+
+  <aside class="panel">
+    <h2>実行履歴 <button class="chip" id="reloadHist" style="float:right">更新</button></h2>
+    <div class="hist" id="hist"></div>
+  </aside>
+</div>
+
+<script>
+const S = { tasks: [], labels: {}, current: null, last: null, filter: new Set(["warn", "error"]), tab: "items" };
+const $ = (sel, el = document) => el.querySelector(sel);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LV = { ok: "正常", warn: "要確認", error: "異常", skip: "対象外" };
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const res = await fetch(path, opt);
+  const data = await res.json();
+  if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), { data });
+  return data;
+}
+
+async function init() {
+  const d = await api("/api/tasks");
+  S.tasks = d.tasks; S.labels = d.status_labels;
+  $("#home").textContent = "履歴・出力の保存先: " + d.home;
+  $("#nav").innerHTML = S.tasks.map(t => `<button data-id="${t.id}"><span class="id">${t.id}</span>${esc(t.name)}</button>`).join("");
+  $("#nav").onclick = e => { const b = e.target.closest("button"); if (b) selectTask(b.dataset.id); };
+  $("#detectBtn").onclick = runDetect;
+  $("#reloadHist").onclick = loadHistory;
+  loadHistory();
+}
+
+function selectTask(id, prefill = {}) {
+  S.current = S.tasks.find(t => t.id === id); S.last = null;
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+  const t = S.current;
+  const saved = JSON.parse(localStorage.getItem("params:" + id) || "{}");
+  const rows = t.params.map(p => {
+    const v = prefill[p.name] ?? saved[p.name] ?? p.default ?? "";
+    const ctl = p.choices
+      ? `<select name="${p.name}">${p.choices.map(c => `<option ${c == v ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`
+      : `<input name="${p.name}" value="${esc(v)}" placeholder="${p.kind === "dir" ? "フォルダのパス" : p.kind === "file" ? "ファイルのパス" : p.kind === "path" ? "ファイルまたはフォルダのパス" : ""}">`;
+    return `<div class="row"><label>${esc(p.label)}${p.required ? "" : "（任意）"}<small>${esc(p.help)}</small></label>${ctl}</div>`;
+  }).join("");
+  $("#main").innerHTML = `
+    <h3>${t.id} ${esc(t.name)}</h3>
+    <p class="desc">${esc(t.description)}　処理単位: ${esc(t.unit)}</p>
+    <div class="formats"><b>入力形式</b>　${esc(t.input_formats)}</div>
+    <form id="form" onsubmit="return false">${rows}
+      <div class="actions">
+        <button class="btn" id="previewBtn">プレビュー</button>
+        <button class="btn primary" id="runBtn" ${t.changes_files ? "disabled" : ""}>${t.changes_files ? "確認して実行" : "実行して保存"}</button>
+        <span class="hint" id="hint">${t.changes_files ? "ファイルを移動・改名します。プレビューで内容を確認してから実行できます。既存ファイルは上書きしません。" : "プレビューは保存しません。実行すると結果CSVを出力フォルダに保存します。"}</span>
+      </div>
+    </form>
+    <div id="msg"></div><div class="result" id="result"></div>`;
+  $("#previewBtn").onclick = () => execute("preview");
+  $("#runBtn").onclick = () => execute("run");
+  $("#form").oninput = () => { if (S.current.changes_files) { $("#runBtn").disabled = true; S.last = null; } };
+}
+
+function formParams() {
+  const p = {};
+  new FormData($("#form")).forEach((v, k) => { if (String(v).trim() !== "") p[k] = String(v).trim().replace(/^"(.*)"$/, "$1"); });
+  localStorage.setItem("params:" + S.current.id, JSON.stringify(p));
+  return p;
+}
+
+async function execute(mode) {
+  const t = S.current;
+  const body = { task: t.id, mode, params: formParams() };
+  if (mode === "run" && t.changes_files) {
+    if (!S.last || !S.last.fingerprint) return;
+    const s = S.last.summary;
+    if (!confirm(`${s["改名予定"] || 0} 件を改名・移動します。衝突 ${s["衝突"] || 0} 件・対象外 ${s["対象外"] || 0} 件は動かしません。実行しますか？`)) return;
+    body.fingerprint = S.last.fingerprint;
+  }
+  $("#msg").innerHTML = ""; $("#previewBtn").disabled = $("#runBtn").disabled = true;
+  try {
+    const r = await api("/api/execute", body);
+    S.last = r; S.tab = "items";
+    renderResult(r);
+    if (t.changes_files) $("#runBtn").disabled = !(mode === "preview" && r.summary["改名予定"] > 0);
+    else $("#runBtn").disabled = false;
+  } catch (e) {
+    $("#msg").innerHTML = `<div class="error">${esc(e.message)}${e.data && e.data.run_id ? `（履歴 run ${e.data.run_id} に記録しました）` : ""}</div>`;
+    $("#runBtn").disabled = !!t.changes_files;
+  } finally { $("#previewBtn").disabled = false; loadHistory(); }
+}
+
+function renderResult(r, target = $("#result")) {
+  const summary = Object.entries(r.summary || {}).filter(([k, v]) => k !== "traceback" && !(Array.isArray(v) && !v.length))
+    .map(([k, v]) => `<div class="kv"><div class="k">${esc(k)}</div><div class="v">${esc(typeof v === "object" ? JSON.stringify(v) : v)}</div></div>`).join("");
+  const tabs = [["items", `明細 (${r.items.length})`], ...(r.tables || []).map((t, i) => ["t" + i, `${t.name} (${t.rows.length})`])];
+  const outputs = (r.outputs || []).filter(p => /\.(csv|json)$/i.test(p))
+    .map(p => `<a href="/api/output?run=${r.run_id}&path=${encodeURIComponent(p)}">${esc(p.split(/[\\/]/).pop())}</a>`).join("");
+  target.innerHTML = `
+    <div class="banner ${r.status}"><b>${esc(r.status_label || S.labels[r.status] || r.status)}</b>
+      <span>run ${r.run_id}・${r.mode === "preview" ? "プレビュー（未保存・未変更）" : "実行"}・${r.elapsed_sec ?? "-"} 秒</span>
+      ${r.output_dir ? `<button class="btn" data-open="${r.run_id}">出力フォルダを開く</button>` : ""}</div>
+    ${r.error ? `<div class="error">${esc(r.error)}</div>` : ""}
+    <div class="summary">${summary}</div>
+    ${outputs ? `<div class="outputs"><b>出力:</b> ${outputs}</div>` : ""}
+    <div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "active" : ""}">${esc(l)}</button>`).join("")}</div>
+    <div class="tabbody"></div>`;
+  target.querySelector(".tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.tab = b.dataset.tab; renderResult(r, target); };
+  const ob = target.querySelector("[data-open]");
+  if (ob) ob.onclick = () => api("/api/open", { run_id: r.run_id }).catch(e => alert(e.message));
+  const body = target.querySelector(".tabbody");
+  if (S.tab === "items") {
+    const counts = {}; r.items.forEach(i => counts[i.level] = (counts[i.level] || 0) + 1);
+    body.innerHTML = `<div class="filters">${["error", "warn", "ok", "skip"].map(l => `<button class="chip ${S.filter.has(l) ? "on" : ""}" data-l="${l}">${LV[l]} ${counts[l] || 0}</button>`).join("")}</div>
+      <div class="tablewrap"><table><thead><tr><th>区分</th><th>状態</th><th>入力元</th><th>出力先・対象</th><th>内容</th></tr></thead><tbody>
+      ${r.items.filter(i => S.filter.has(i.level)).map(i => `<tr><td><span class="lv ${i.level}">${LV[i.level] || i.level}</span></td><td>${esc(i.status)}</td><td>${esc(i.source)}</td><td>${esc(i.target)}</td><td>${esc(i.message)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">該当なし（上のボタンで表示する区分を切り替え）</td></tr>`}
+      </tbody></table></div>`;
+    body.querySelector(".filters").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.filter.has(b.dataset.l) ? S.filter.delete(b.dataset.l) : S.filter.add(b.dataset.l); renderResult(r, target); };
+  } else {
+    const t = r.tables[+S.tab.slice(1)];
+    body.innerHTML = `<div class="tablewrap"><table><thead><tr>${t.header.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>
+      ${t.rows.map(row => `<tr>${row.map(c => `<td class="${typeof c === "number" ? "num" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${t.header.length}" class="empty">0 件</td></tr>`}
+      </tbody></table></div>`;
+  }
+}
+
+async function loadHistory() {
+  const d = await api("/api/history?limit=100");
+  $("#hist").innerHTML = d.runs.map(r => `<div class="run" data-id="${r.id}">
+      <div><b>${r.task}</b> ${esc((S.tasks.find(t => t.id === r.task) || {}).name || "")}</div>
+      <div class="meta">run ${r.id}・${esc(r.started_at.replace("T", " "))}・${r.mode === "preview" ? "プレビュー" : "実行"}・<span class="lv ${r.status === "success" ? "ok" : r.status === "review" ? "warn" : r.status === "running" ? "skip" : "error"}">${esc(S.labels[r.status] || r.status)}</span>${r.batch_id ? "・一括" : ""}</div>
+      ${r.error ? `<div class="meta" style="color:var(--err)">${esc(r.error)}</div>` : ""}</div>`).join("") || `<div class="empty">まだ実行していません</div>`;
+  $("#hist").onclick = async e => {
+    const el = e.target.closest(".run"); if (!el) return;
+    const run = await api("/api/history/" + el.dataset.id);
+    selectTask(run.task, run.params);
+    S.tab = "items";
+    renderResult({ ...run, run_id: run.id, status_label: S.labels[run.status], tables: [] });
+    $("#result").insertAdjacentHTML("afterbegin", `<div class="hint" style="margin-bottom:6px">履歴 run ${run.id} の記録（入力元: ${esc(JSON.stringify(run.params))}）。出力CSVの中身は出力フォルダで確認できます。</div>`);
+  };
+}
+
+async function runDetect() {
+  const path = $("#detectPath").value.trim().replace(/^"(.*)"$/, "$1");
+  if (!path) return;
+  try {
+    const d = await api("/api/detect", { path });
+    $("#sugg").innerHTML = d.suggestions.map((s, i) => `<button class="btn" data-i="${i}"><b>${s.task}</b> ${esc((S.tasks.find(t => t.id === s.task) || {}).name)}<br><span class="hint">${esc(s.reason)}</span></button>`).join("") || `<div class="hint">対応する処理が見つかりませんでした</div>`;
+    $("#sugg").onclick = e => { const b = e.target.closest("button"); if (!b) return; const s = d.suggestions[+b.dataset.i]; selectTask(s.task, { [s.param]: s.path }); };
+  } catch (e) { $("#sugg").innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+}
+
+init();
+</script>
+</body>
+</html>
