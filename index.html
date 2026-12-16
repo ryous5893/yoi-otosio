@@ -13,11 +13,15 @@
     section, form { background: #fff; border: 1px solid #ccd9d1; padding: 1.25rem; border-radius: .75rem; margin-block: 1rem; }
     label { display: block; font-weight: 700; margin-bottom: .5rem; }
     input { display: block; max-width: 100%; }
-    select, input[type="date"], textarea { max-width: 100%; padding: .45rem; font: inherit; }
+    input[type="date"] { max-width: 100%; padding: .45rem; font: inherit; }
     .field { margin-block: 1rem; }
     a { color: #075a46; }
     button, .action { border: 1px solid #075a46; border-radius: .4rem; background: #075a46; color: #fff; padding: .6rem .85rem; font: inherit; text-decoration: none; }
     button:disabled { opacity: .65; }
+    .workflows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+    .workflows button { width: 100%; height: 100%; text-align: left; }
+    .workflows button, .back { background: #fff; color: #075a46; cursor: pointer; }
+    .workflows button:hover, .back:hover { background: #eef3ef; }
     .controls { display: flex; align-items: center; flex-wrap: wrap; gap: .9rem; margin-top: 1rem; }
     .errors { color: #842e21; border-color: #d6a99f; }
     details { border-top: 1px solid #dce6df; padding-block: .8rem; overflow-wrap: anywhere; }
@@ -28,45 +32,40 @@
     table { border-collapse: collapse; width: 100%; }
     th, td { padding: .55rem .7rem; border-bottom: 1px solid #dce6df; text-align: left; white-space: pre-wrap; }
     th { background: #eef3ef; white-space: nowrap; }
+    [hidden] { display: none; }
   </style>
 </head>
 <body>
   <main>
     <h1>営業・納品管理</h1>
-    <form id="schedule">
-      <label for="workflow">業務</label>
-      <select id="workflow">
-        <option value="delivery">B03・B52 納品書類の一括作成</option>
-        <option value="B02">B02 未回答見積の督促一覧</option>
-        <option value="B04">B04 営業活動の週次集計</option>
-        <option value="B07">B07 顧客別受注率の集計</option>
-        <option value="B09">B09 フォロー予定日の作成</option>
-        <option value="B10">B10 案件別配送費の見積</option>
-        <option value="B27">B27 配送便別の荷物仕分け</option>
-        <option value="B28">B28 未納品の再配送一覧</option>
-        <option value="B29">B29 配送重量別の運賃計算</option>
-      </select>
+    <section id="home" aria-labelledby="home-title">
+      <h2 id="home-title">業務を選択</h2>
+      <ul class="workflows">
+        <li><button type="button" data-workflow="B02">B02 未回答見積の督促一覧</button></li>
+        <li><button type="button" data-workflow="B03">B03 納品案内メールの下書き</button></li>
+        <li><button type="button" data-workflow="B04">B04 営業活動の週次集計</button></li>
+        <li><button type="button" data-workflow="B07">B07 顧客別受注率の集計</button></li>
+        <li><button type="button" data-workflow="B09">B09 フォロー予定日の作成</button></li>
+        <li><button type="button" data-workflow="B10">B10 案件別配送費の見積</button></li>
+        <li><button type="button" data-workflow="B27">B27 配送便別の荷物仕分け</button></li>
+        <li><button type="button" data-workflow="B28">B28 未納品の再配送一覧</button></li>
+        <li><button type="button" data-workflow="B29">B29 配送重量別の運賃計算</button></li>
+        <li><button type="button" data-workflow="B52">B52 納品明細HTMLの一括作成</button></li>
+        <li><button type="button" data-workflow="delivery">B03・B52 納品書類の一括作成（共通CSV）</button></li>
+      </ul>
+    </section>
+    <button type="button" id="back-home" class="back" hidden>ホームに戻る</button>
+    <form id="schedule" aria-labelledby="workflow-title" hidden>
+      <h2 id="workflow-title" tabindex="-1"></h2>
+      <p id="upload-help">各欄に対応する形式のファイルを選択してください。ファイル名は任意です。</p>
       <div id="as-of-field" class="field" hidden>
-        <label for="as-of">督促判定の基準日</label>
+        <label for="as-of">判定の基準日</label>
         <input id="as-of" type="date">
       </div>
-      <div id="holidays-field" class="field" hidden>
-        <label for="holidays">土日以外の休日（任意）</label>
-        <textarea id="holidays" rows="3" placeholder="2026-12-21" aria-describedby="holidays-help"></textarea>
-        <p id="holidays-help">YYYY-MM-DD形式で1行に1日ずつ入力します。</p>
-      </div>
-      <div class="field">
-      <label id="file-label" for="file">納品予定表（UTF-8のCSV）</label>
-      <input id="file" type="file" accept=".csv,text/csv" required>
-      </div>
-      <div id="rates-field" class="field" hidden>
-        <label for="rates">運賃表（UTF-8のCSV、任意）</label>
-        <input id="rates" type="file" accept=".csv,text/csv">
-        <p><a href="/samples/B29-rates.csv" download="B29-rates.csv">サンプル運賃表</a></p>
-      </div>
+      <div id="upload-fields"></div>
       <div class="controls">
-        <button type="submit">明細とメール下書きを作成</button>
-        <a id="sample" href="/sample.csv" download="納品予定サンプル.csv">サンプルCSV</a>
+        <button type="submit" disabled>作成</button>
+        <a id="sample" href="/sample.csv" download="納品予定サンプル.csv" hidden>サンプルCSV</a>
       </div>
     </form>
     <p id="status" role="status"></p>
@@ -78,6 +77,7 @@
       <div class="controls">
         <h2 id="results-title">出荷別のプレビュー</h2>
         <a id="download" class="action" download="納品書類.zip">一括保存（ZIP）</a>
+        <div id="extra-downloads" class="controls" hidden></div>
       </div>
       <div id="deliveries"></div>
       <div id="report-table" class="table-wrap" role="region" aria-label="集計結果" tabindex="0" hidden></div>
@@ -85,13 +85,14 @@
   </main>
   <script>
     const form = document.querySelector('#schedule');
-    const file = document.querySelector('#file');
-    const fileLabel = document.querySelector('#file-label');
-    const workflow = document.querySelector('#workflow');
+    const home = document.querySelector('#home');
+    const backHome = document.querySelector('#back-home');
+    const workflowTitle = document.querySelector('#workflow-title');
+    const workflowButtons = new Map([...home.querySelectorAll('[data-workflow]')]
+      .map((item) => [item.dataset.workflow, item]));
+    const uploadFields = document.querySelector('#upload-fields');
     const sample = document.querySelector('#sample');
     const asOf = document.querySelector('#as-of');
-    const holidays = document.querySelector('#holidays');
-    const rates = document.querySelector('#rates');
     const button = form.querySelector('button');
     const status = document.querySelector('#status');
     const errorSection = document.querySelector('#errors');
@@ -101,14 +102,12 @@
     const deliveries = document.querySelector('#deliveries');
     const reportTable = document.querySelector('#report-table');
     const download = document.querySelector('#download');
-    let downloadUrl;
-    const fileLabels = {
-      delivery: '納品予定表', B02: '見積台帳', B04: '営業活動記録', B07: '見積結果',
-      B09: '顧客接点', B10: '配送費見積依頼', B27: '配送指示', B28: '配送履歴', B29: '配送重量一覧',
-    };
-    const today = new Date();
-    asOf.value = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
-      .map((value) => String(value).padStart(2, '0')).join('-');
+    const extraDownloads = document.querySelector('#extra-downloads');
+    const downloadUrls = [];
+    let businessTasks = {};
+    let workflowId = '';
+    let request;
+    let schemaFailed = false;
 
     function element(tag, content) {
       const item = document.createElement(tag);
@@ -145,30 +144,74 @@
       deliveries.replaceChildren();
       reportTable.replaceChildren();
       reportTable.hidden = true;
-      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-      downloadUrl = undefined;
+      for (const url of downloadUrls.splice(0)) URL.revokeObjectURL(url);
       download.removeAttribute('href');
+      download.hidden = true;
+      extraDownloads.replaceChildren();
+      extraDownloads.hidden = true;
     }
 
-    function updateWorkflow() {
-      const id = workflow.value;
+    function updateWorkflow(id) {
       const delivery = id === 'delivery';
-      fileLabel.textContent = `${fileLabels[id]}（UTF-8のCSV）`;
+      const task = businessTasks[id];
       button.textContent = delivery ? '明細とメール下書きを作成' : '結果を作成';
-      sample.href = delivery ? '/sample.csv' : `/samples/${id}.csv`;
-      sample.download = delivery ? '納品予定サンプル.csv' : `${id}.csv`;
-      document.querySelector('#as-of-field').hidden = id !== 'B02';
-      asOf.required = id === 'B02';
-      document.querySelector('#holidays-field').hidden = id !== 'B09';
-      document.querySelector('#rates-field').hidden = id !== 'B29';
+      button.disabled = !delivery && !task;
+      sample.hidden = !delivery;
+      asOf.required = Boolean(task?.asOf);
+      document.querySelector('#as-of-field').hidden = !asOf.required;
+      asOf.value = task?.asOf || '';
+      uploadFields.replaceChildren();
+      const names = delivery ? ['納品予定表.csv'] : task?.files ?? [];
+      for (const [index, name] of names.entries()) {
+        const field = element('div', '');
+        field.className = 'field';
+        const accept = name.slice(name.lastIndexOf('.'));
+        const input = document.createElement('input');
+        input.id = delivery ? 'file' : `upload-${index}`;
+        input.type = 'file';
+        input.accept = accept;
+        input.required = true;
+        input.setAttribute('aria-describedby', 'upload-help');
+        const label = element('label', name);
+        label.htmlFor = input.id;
+        field.append(label, input);
+        uploadFields.append(field);
+      }
     }
 
-    function prepareDownload(data, mime, name, label) {
+    function showScreen(id = '') {
+      const previous = workflowButtons.get(workflowId);
+      const selected = workflowButtons.get(id);
+      request?.abort();
+      request = undefined;
+      workflowId = selected ? id : '';
+      clearResults();
+      status.textContent = '';
+      home.hidden = Boolean(selected);
+      backHome.hidden = !selected;
+      form.hidden = !selected;
+      uploadFields.replaceChildren();
+      if (selected) {
+        asOf.disabled = false;
+        workflowTitle.textContent = selected.textContent;
+        updateWorkflow(id);
+        if (id !== 'delivery' && schemaFailed) {
+          status.textContent = 'ページを再読み込みして、入力項目を取得してください。';
+        }
+        workflowTitle.focus();
+      } else {
+        previous?.focus();
+      }
+    }
+
+    function prepareDownload(data, mime, name, label, link = download) {
       const bytes = Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0));
-      downloadUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
-      download.href = downloadUrl;
-      download.download = name;
-      download.textContent = label;
+      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      downloadUrls.push(url);
+      link.href = url;
+      link.download = name;
+      link.textContent = label;
+      link.hidden = false;
     }
 
     function showReport(result, id) {
@@ -192,55 +235,111 @@
       reportTable.append(table);
       reportTable.hidden = false;
       resultsTitle.textContent = '結果のプレビュー';
-      prepareDownload(result.csv, 'text/csv;charset=utf-8', `${id}-結果.csv`, '結果を保存（CSV）');
+      if (result.files) {
+        Object.entries(result.files).forEach(([name, data], index) => {
+          const link = index === 0 ? download : element('a', name);
+          if (index !== 0) {
+            link.className = 'action';
+            extraDownloads.append(link);
+            extraDownloads.hidden = false;
+          }
+          prepareDownload(data, 'text/csv;charset=utf-8', name, `${name} を保存`, link);
+        });
+      } else {
+        prepareDownload(result.csv, 'text/csv;charset=utf-8', result.filename || `${id}-結果.csv`, '結果を保存（CSV）');
+      }
       status.textContent = result.summary;
       results.hidden = false;
     }
 
-    async function readCsv(selected) {
-      const data = await selected.arrayBuffer();
-      try {
-        return new TextDecoder('utf-8', { fatal: true }).decode(data);
-      } catch {
-        throw new Error('CSVをUTF-8形式（BOM付き可）で保存してください。');
+    function showDocuments(result) {
+      status.textContent = result.summary;
+      if (!result.zip) return;
+      resultsTitle.textContent = '納品明細のプレビュー';
+      prepareDownload(result.zip, 'application/zip', '納品明細.zip', '一括保存（ZIP）');
+      for (const [name, document] of Object.entries(result.documents)) {
+        const entry = element('details', '');
+        entry.append(element('summary', name));
+        entry.addEventListener('toggle', () => {
+          if (!entry.open || entry.querySelector('iframe')) return;
+          const frame = element('iframe', '');
+          frame.title = name;
+          frame.setAttribute('sandbox', '');
+          frame.srcdoc = document;
+          entry.append(frame);
+        });
+        deliveries.append(entry);
       }
+      results.hidden = false;
     }
 
-    workflow.addEventListener('change', () => {
-      file.value = '';
-      clearResults();
-      status.textContent = '';
-      updateWorkflow();
+    function encodeFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = () => reject(new Error(`${file.name} を読み取れません。`));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    history.replaceState(null, '');
+    for (const [id, item] of workflowButtons) {
+      item.addEventListener('click', () => {
+        history.pushState({ workflow: id }, '');
+        showScreen(id);
+      });
+    }
+    backHome.addEventListener('click', () => history.back());
+    window.addEventListener('popstate', (event) => showScreen(event.state?.workflow));
+    fetch('/upload-schema').then((response) => {
+      if (!response.ok) throw new Error('業務ごとの入力項目を取得できませんでした。');
+      return response.json();
+    }).then((tasks) => {
+      businessTasks = tasks;
+      if (workflowId && workflowId !== 'delivery') updateWorkflow(workflowId);
+    }).catch(() => {
+      schemaFailed = true;
+      if (workflowId && workflowId !== 'delivery') {
+        status.textContent = 'ページを再読み込みして、入力項目を取得してください。';
+      }
     });
-    updateWorkflow();
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const selected = file.files[0];
-      if (!selected) return;
-      const id = workflow.value;
+      const id = workflowId;
       const delivery = id === 'delivery';
-      const rateFile = id === 'B29' ? rates.files[0] : undefined;
-      const inputs = [button, file, workflow, rates, asOf, holidays];
+      const fileInputs = [...uploadFields.querySelectorAll('input')];
+      const files = fileInputs.map((input) => input.files[0]);
+      if (!files.length || files.some((file) => !file)) return;
+      const activeRequest = new AbortController();
+      request = activeRequest;
+      const inputs = [button, asOf, ...fileInputs];
       for (const input of inputs) input.disabled = true;
       status.textContent = '作成中です。';
       clearResults();
 
       try {
-        if (selected.size + (rateFile?.size ?? 0) > 5 * 1024 * 1024) {
-          throw new Error('CSVファイルは合計5 MiB以下にしてください。');
+        if (files.reduce((size, file) => size + file.size, 0) > 5 * 1024 * 1024) {
+          throw new Error('ファイルの合計は5 MiB以下にしてください。');
         }
-        const body = delivery ? selected : JSON.stringify({
-          source: await readCsv(selected), asOf: asOf.value, holidays: holidays.value,
-          rates: rateFile ? await readCsv(rateFile) : '',
+        const date = asOf.value;
+        const body = delivery ? files[0] : JSON.stringify({
+          files: await Promise.all(files.map(encodeFile)), asOf: date,
         });
-        const response = await fetch(delivery ? '/generate' : `/reports/${id}`, {
-          method: 'POST', headers: { 'Content-Type': delivery ? 'application/octet-stream' : 'application/json' }, body,
+        const url = delivery ? '/generate' : `/business/${id}`;
+        const response = await fetch(url, {
+          method: 'POST', headers: { 'Content-Type': delivery ? 'application/octet-stream' : 'application/json' },
+          body, signal: activeRequest.signal,
         });
         const result = await response.json();
+        if (request !== activeRequest) return;
         if (!response.ok) throw new Error(result.error);
         for (const issue of result.errors) errorList.append(element('li', issue));
         errorSection.hidden = result.errors.length === 0;
+        if (id === 'B52') {
+          showDocuments(result);
+          return;
+        }
         if (!delivery) {
           showReport(result, id);
           return;
@@ -253,9 +352,12 @@
           results.hidden = false;
         }
       } catch (error) {
-        status.textContent = `作成できませんでした。${error.message}`;
+        if (request === activeRequest) status.textContent = `作成できませんでした。${error.message}`;
       } finally {
-        for (const input of inputs) input.disabled = false;
+        if (request === activeRequest) {
+          request = undefined;
+          for (const input of inputs) input.disabled = false;
+        }
       }
     });
   </script>
