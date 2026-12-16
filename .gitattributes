@@ -1,1 +1,2 @@
 samples/** -text
+*.bat text eol=crlf

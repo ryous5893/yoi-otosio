@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import os
 from statistics import mean
 
 from .util import col, nfkc, read_csv
@@ -29,33 +30,59 @@ def monthly_saving_hours(task_id: str, after_avg_sec: float) -> float:
     return (base - after_avg_sec) * count / 3600
 
 
-def report(path: str) -> str:
-    rows = read_csv(path)
+KINDS = ["現行", "導入後", "初回設定", "異常系"]
+INTAKE_ID = "受付"   # 受付（9業務の一括処理）は業務別とは別に記録する
+
+
+def collect(path: str) -> dict[tuple[str, str], list[float]]:
     rec: dict[tuple[str, str], list[float]] = {}
-    for r in rows:
+    if not os.path.exists(path):
+        return rec
+    for r in read_csv(path):
         tid = nfkc(col(r, "業務ID")).upper()
+        tid = INTAKE_ID if tid in (INTAKE_ID, "INTAKE") else tid
         kind = nfkc(col(r, "区分"))
-        sec = col(r, "秒")
-        if tid in BASELINE and sec:
-            rec.setdefault((tid, kind), []).append(float(nfkc(sec)))
+        sec = nfkc(col(r, "秒"))
+        if (tid in BASELINE or tid == INTAKE_ID) and sec:
+            try:
+                rec.setdefault((tid, kind), []).append(float(sec))
+            except ValueError:
+                continue
+    return rec
+
+
+def table(path: str) -> dict:
+    """PR の比較表と同じ内容を構造化して返す（画面表示用）。"""
+    rec = collect(path)
+    rows, total = [], 0.0
+    for tid, (name, unit, count, base) in BASELINE.items():
+        cur, aft = rec.get((tid, "現行"), []), rec.get((tid, "導入後"), [])
+        h = monthly_saving_hours(tid, mean(aft)) if aft else None
+        total += h or 0
+        rows.append({"task": tid, "name": name, "unit": unit, "monthly_count": count, "baseline": base,
+                     "current": cur, "current_avg": round(mean(cur), 1) if cur else None,
+                     "after": aft, "after_avg": round(mean(aft), 1) if aft else None,
+                     "saving_hours": round(h, 2) if h is not None else None,
+                     "setup": rec.get((tid, "初回設定"), []), "abnormal": rec.get((tid, "異常系"), [])})
+    intake = {k: rec.get((INTAKE_ID, k), []) for k in KINDS}
+    return {"rows": rows, "total_saving_hours": round(total, 2), "intake": intake,
+            "baseline_monthly_hours": round(sum(b[2] * b[3] for b in BASELINE.values()) / 3600, 1)}
+
+
+def report(path: str) -> str:
+    t = table(path)
+    fmt = lambda xs: f"{mean(xs):.0f}（{len(xs)}回: {', '.join(f'{x:g}' for x in xs)}）" if xs else "未計測"
     lines = ["| 業務ID | サンプル・計測回数 | CSV現行（秒/回） | 現行再測定（秒/回） | 導入後（秒/回） | 月間削減見込み（時間） | 照合結果・備考 |",
              "|---|---|---:|---:|---:|---:|---|"]
-    total = 0.0
-    for tid, (name, unit, count, base) in BASELINE.items():
-        cur = rec.get((tid, "現行"), [])
-        aft = rec.get((tid, "導入後"), [])
-        cur_s = f"{mean(cur):.0f}（{len(cur)}回: {', '.join(f'{x:g}' for x in cur)}）" if cur else "未計測"
-        aft_s = f"{mean(aft):.0f}（{len(aft)}回: {', '.join(f'{x:g}' for x in aft)}）" if aft else "未計測"
-        if aft:
-            h = monthly_saving_hours(tid, mean(aft))
-            total += h
-            save_s = f"{h:.1f}"
-        else:
-            save_s = "—"
-        n = f"{unit}・現行{len(cur)}回/導入後{len(aft)}回"
-        lines.append(f"| {tid} | {n} | {base} | {cur_s} | {aft_s} | {save_s} | |")
-    lines.append(f"\n計測済み業務の月間削減見込み合計: {total:.1f} 時間")
-    extra = sorted({k for (_, k) in rec} - {"現行", "導入後"})
-    for k in extra:
-        lines.append(f"- {k}: " + ", ".join(f"{t} {mean(v):.0f}秒" for (t, kk), v in sorted(rec.items()) if kk == k))
+    for r in t["rows"]:
+        n = f"{r['unit']}・現行{len(r['current'])}回/導入後{len(r['after'])}回"
+        save = f"{r['saving_hours']:.1f}" if r["saving_hours"] is not None else "—"
+        lines.append(f"| {r['task']} | {n} | {r['baseline']} | {fmt(r['current'])} | {fmt(r['after'])} | {save} | |")
+    lines.append(f"\n計測済み業務の月間削減見込み合計: {t['total_saving_hours']:.1f} 時間（対象業務の現行合計 月{t['baseline_monthly_hours']}時間）")
+    if any(t["intake"].values()):
+        lines.append("\n受付（9業務の一括処理）: " + "、".join(f"{k} {fmt(v)}" for k, v in t["intake"].items() if v))
+    for kind, key in (("初回設定", "setup"), ("異常系", "abnormal")):
+        xs = [f"{r['task']} {mean(r[key]):.0f}秒" for r in t["rows"] if r[key]]
+        if xs:
+            lines.append(f"- {kind}（別欄）: " + ", ".join(xs))
     return "\n".join(lines)

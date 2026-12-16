@@ -135,8 +135,27 @@ def make_handler(runner: Runner):
     return Handler
 
 
+def _already_running(port: int) -> bool:
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/tasks", timeout=2) as r:
+            return r.status == 200
+    except OSError:
+        return False
+
+
+class _Server(ThreadingHTTPServer):
+    allow_reuse_address = False  # Windows で同じポートに2つ目が起動しないようにする
+
+
 def serve(runner: Runner, port: int = 8765, open_browser: bool = True) -> None:
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(runner))
+    if _already_running(port):  # 既に起動している → 画面を開くだけ
+        url = f"http://127.0.0.1:{port}/"
+        print(f"fileflow は既に起動しています: {url}")
+        if open_browser:
+            webbrowser.open(url)
+        return
+    httpd = _Server(("127.0.0.1", port), make_handler(runner))
     url = f"http://127.0.0.1:{httpd.server_address[1]}/"
     print(f"fileflow 画面: {url}  （履歴と出力: {runner.home}）  Ctrl+C で終了")
     if open_browser:
